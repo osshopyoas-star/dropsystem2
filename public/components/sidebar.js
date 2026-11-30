@@ -58,6 +58,7 @@ export function renderSidebar() {
 
       ${seccion("Herramientas")}
       ${item("integraciones", "plug", "Integraciones")}
+      ${item("boveda", "lock-keyhole", "Contraseñas")}
       ${item("cotizador", "sparkles", "Cotizador de letreros")}
 
       <div class="sb-pie">

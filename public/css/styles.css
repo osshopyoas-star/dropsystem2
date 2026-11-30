@@ -6226,3 +6226,29 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .in-btn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
 .in-link { background: none; border: 0; color: #2563eb; cursor: pointer; font: inherit; font-size: 13px; }
 .in-hint { font-size: 12px; color: #64748b; }
+
+/* Bóveda de contraseñas */
+.bv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.bv-candado { max-width: 520px; margin: 30px auto; }
+.bv-candado h2 { display: flex; align-items: center; gap: 8px; margin-top: 0; }
+.bv-candado .est-btn { margin-top: 12px; width: 100%; justify-content: center; }
+.bv-barra { display: flex; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; align-items: center; }
+.bv-barra input { flex: 1; min-width: 200px; }
+.bv-lista { display: grid; gap: 10px; }
+.bv-item { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--est-line); background: var(--est-bg); color: #e2e8f0; flex-wrap: wrap; }
+.bv-head .est-btn { background: var(--est-bg); color: #e2e8f0; }
+.bv-barra { background: var(--est-bg); padding: 10px; border-radius: 16px; border: 1px solid var(--est-line); }
+.bv-barra .est-btn { width: auto; }
+.bv-info { display: grid; gap: 4px; min-width: 0; flex: 1; }
+.bv-info b { font-size: 15px; }
+.bv-info a { font-size: 12px; color: #93c5fd; word-break: break-all; }
+.bv-fila { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bv-fila small { width: 82px; color: #94a3b8; font-size: 12px; }
+.bv-fila code { font-size: 13px; word-break: break-all; }
+.bv-mini { border: 0; background: rgba(255,255,255,.08); color: inherit; border-radius: 8px; width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.bv-mini svg { width: 14px; height: 14px; }
+.bv-acc { display: flex; gap: 6px; align-items: flex-start; }
+.bv-nota { margin: 4px 0 0; font-size: 13px; white-space: pre-wrap; }
+.bv-form { display: block; }
+.bv-clave { display: flex; gap: 6px; }
+.bv-clave input { flex: 1; min-width: 0; }
