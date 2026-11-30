@@ -5,6 +5,7 @@
 // Si se olvida la clave maestra, no hay forma de recuperarlas.
 // =============================================
 import mongoose from "mongoose";
+import { verifyPassword } from "./auth.js";
 
 const configSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario", unique: true, index: true },
@@ -69,6 +70,16 @@ export function registrarRutasBoveda(app) {
       if (!i) return res.status(404).json({ error: "No existe" });
       res.json({ _id: String(i._id), servicio, datos, actualizado: i.actualizado });
     } catch (e) { console.error("Bóveda editar:", e); res.status(500).json({ error: "No se pudo guardar" }); }
+  });
+
+  // Empezar de nuevo (si olvidaste la clave maestra): borra la clave y TODAS las contraseñas. Pide la contraseña de CoDropX
+  app.post("/api/boveda/reiniciar", async (req, res) => {
+    try {
+      const u = await mongoose.model("Usuario").findById(req.user.uid).select("passwordHash").lean();
+      if (!u || !verifyPassword(String(req.body?.password || ""), u.passwordHash)) return res.status(403).json({ error: "La contraseña de CoDropX no es correcta" });
+      await Promise.all([BovedaItem.deleteMany({ owner: req.user.uid }), BovedaConfig.deleteOne({ owner: req.user.uid })]);
+      res.json({ ok: true });
+    } catch (e) { console.error("Bóveda reiniciar:", e); res.status(500).json({ error: "No se pudo reiniciar" }); }
   });
 
   app.delete("/api/boveda/:id", async (req, res) => {

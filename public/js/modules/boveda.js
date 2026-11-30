@@ -110,6 +110,11 @@ function renderCandado(view) {
         ${nueva ? `<label>Repítela</label><input id="bvMaestra2" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore onkeydown="if(event.key==='Enter')bvAbrir()"><span class="est-hint">Mínimo 10 caracteres. Ejemplo de frase: "mi perro come arepa los martes".</span>` : ""}
       </div>
       <button id="bvBtn" class="est-btn primary" onclick="bvAbrir()"><i data-lucide="${nueva ? "key-round" : "unlock"}"></i> ${nueva ? "Crear bóveda" : "Abrir"}</button>
+      ${nueva ? "" : `<details class="bv-reiniciar"><summary>¿Olvidaste la clave maestra? Empezar de nuevo</summary>
+        <p class="est-muted">Se borran la clave maestra y <b>todas</b> las contraseñas guardadas. No se puede deshacer. Escribe la contraseña con la que entras a CoDropX:</p>
+        <div class="est-form"><input id="bvLogin" type="password" autocomplete="current-password" placeholder="Contraseña de CoDropX"></div>
+        <button class="est-btn ghost danger" onclick="bvReiniciar()"><i data-lucide="trash-2"></i> Borrar todo y empezar de nuevo</button>
+      </details>`}
     </div>
   </div>`;
   iconos();
@@ -162,6 +167,13 @@ window.bvAbrir = async () => {
   } catch (e) { avisar(e.message, "error"); if (b) { b.disabled = false; b.textContent = config ? "Abrir" : "Crear bóveda"; } }
 };
 window.bvCerrar = () => cerrar();
+window.bvReiniciar = async () => {
+  const password = $("bvLogin")?.value || "";
+  if (!password) return avisar("Escribe la contraseña de CoDropX", "error");
+  if (!confirm("¿Borrar la clave maestra y TODAS las contraseñas guardadas? No se puede deshacer.")) return;
+  try { await api("POST", "/api/boveda/reiniciar", { password }); config = null; items = []; llave = null; render(); avisar("Bóveda en blanco: crea tu clave maestra"); }
+  catch (e) { avisar(e.message, "error"); }
+};
 window.bvBuscar = (v) => { filtro = v; tocar(); const pos = $("bvBuscar")?.selectionStart; render(); const el = $("bvBuscar"); if (el) { el.focus(); el.setSelectionRange(pos, pos); } };
 window.bvNueva = () => { editando = "nuevo"; tocar(); render(); setTimeout(() => $("bvServicio")?.focus(), 30); };
 window.bvEditar = (id) => { editando = id; tocar(); render(); };

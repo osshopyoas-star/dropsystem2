@@ -6252,3 +6252,6 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .bv-form { display: block; }
 .bv-clave { display: flex; gap: 6px; }
 .bv-clave input { flex: 1; min-width: 0; }
+.bv-reiniciar { margin-top: 16px; font-size: 13px; }
+.bv-reiniciar summary { cursor: pointer; color: #94a3b8; }
+.bv-reiniciar .est-btn { margin-top: 8px; }
