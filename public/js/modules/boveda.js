@@ -106,8 +106,8 @@ function renderCandado(view) {
       <h2><i data-lucide="lock-keyhole"></i> ${nueva ? "Crea tu clave maestra" : "Abre tu bóveda"}</h2>
       ${nueva ? `<p class="est-muted">Con esta clave se cifran todas tus contraseñas en este navegador. <b>CoDropX no la guarda y no la puede recuperar: si la olvidas, pierdes las contraseñas.</b> Usa una frase larga que no uses en otro lado y anótala en un lugar seguro.</p>` : `<p class="est-muted">Escribe tu clave maestra. No es la contraseña de CoDropX.</p>`}
       <div class="est-form">
-        <label>Clave maestra</label><input id="bvMaestra" type="password" autocomplete="${nueva ? "new-password" : "current-password"}" onkeydown="if(event.key==='Enter')bvAbrir()">
-        ${nueva ? `<label>Repítela</label><input id="bvMaestra2" type="password" autocomplete="new-password" onkeydown="if(event.key==='Enter')bvAbrir()"><span class="est-hint">Mínimo 10 caracteres. Ejemplo de frase: "mi perro come arepa los martes".</span>` : ""}
+        <label>Clave maestra</label><input id="bvMaestra" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore onkeydown="if(event.key==='Enter')bvAbrir()">
+        ${nueva ? `<label>Repítela</label><input id="bvMaestra2" type="password" autocomplete="off" data-lpignore="true" data-1p-ignore onkeydown="if(event.key==='Enter')bvAbrir()"><span class="est-hint">Mínimo 10 caracteres. Ejemplo de frase: "mi perro come arepa los martes".</span>` : ""}
       </div>
       <button id="bvBtn" class="est-btn primary" onclick="bvAbrir()"><i data-lucide="${nueva ? "key-round" : "unlock"}"></i> ${nueva ? "Crear bóveda" : "Abrir"}</button>
     </div>
@@ -122,8 +122,8 @@ function formulario(i) {
       <div><label>Página (opcional)</label><input id="bvUrl" placeholder="Ej: business.facebook.com" value="${esc(i.url || "")}" maxlength="300"></div>
     </div>
     <div class="est-row">
-      <div><label>Usuario o correo</label><input id="bvUsuario" value="${esc(i.usuario || "")}" maxlength="200" autocomplete="off"></div>
-      <div><label>Contraseña</label><div class="bv-clave"><input id="bvClave" type="text" value="${esc(i.clave || "")}" maxlength="500" autocomplete="off"><button class="est-btn chico" onclick="bvGenerar()" title="Crear una segura"><i data-lucide="wand-sparkles"></i> Generar</button></div></div>
+      <div><label>Usuario o correo</label><input id="bvUsuario" value="${esc(i.usuario || "")}" maxlength="200" autocomplete="off" data-lpignore="true" data-1p-ignore></div>
+      <div><label>Contraseña</label><div class="bv-clave"><input id="bvClave" type="text" value="${esc(i.clave || "")}" maxlength="500" autocomplete="off" data-lpignore="true" data-1p-ignore><button class="est-btn chico" onclick="bvGenerar()" title="Crear una segura"><i data-lucide="wand-sparkles"></i> Generar</button></div></div>
     </div>
     <label>Nota (opcional)</label><textarea id="bvNota" rows="2" maxlength="1000" placeholder="Ej: códigos de respaldo, quién la usa">${esc(i.nota || "")}</textarea>
     <div class="est-actions"><button class="est-btn primary" onclick="bvGuardar()"><i data-lucide="save"></i> Guardar</button><button class="est-btn ghost" onclick="bvCancelar()">Cancelar</button></div>
