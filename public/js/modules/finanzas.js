@@ -824,7 +824,7 @@ function tablaControl(filas, t, conFecha, orden = null) {
       </tr>`).join("")}
     </tbody>
     <tfoot><tr>
-      ${conFecha ? `<td></td>` : ""}<td>TOTAL</td><td></td><td class="n">${t.pedidos}</td><td></td><td class="n">${t.uds}</td><td class="n">${t.cancelados}</td><td class="n">${pct(t.pctCanc)}</td><td></td><td class="n">${n1(t.efectivas)}</td>
+      ${conFecha ? `<td></td>` : ""}<td>TOTAL</td><td></td><td class="n">${t.pedidos}</td><td></td><td class="n">${t.uds}</td><td class="n">${n1(t.cancelados)}</td><td class="n">${pct(t.pctCanc)}</td><td></td><td class="n">${n1(t.efectivas)}</td>
       <td></td><td></td><td></td><td></td><td class="n">${$$(t.meta)}</td><td class="n">${$$(t.tiktok)}</td><td class="n">${$$(t.gasto)}</td><td class="n">${t.cpa === null ? "—" : $$(t.cpa)}</td><td></td><td></td>
       <td class="n"><span class="fz-pill ${t.utilidad < 0 ? "rojo" : "verde"}">${$$s(t.utilidad)}</span></td><td class="n">${t.roi === null ? "—" : pct(t.roi * 100, 0)}</td>
     </tr></tfoot>
@@ -845,8 +845,31 @@ function filasRango() {
   const r = st.rango;
   const [desde, hasta] = rangoFechas();
   let filas = controlDiario(lineasRango(), { desde, hasta, grupos: grupos(), ...opcionesControl() });
-  if (r.clave) filas = filas.filter(f => f.clave === r.clave);
+  // Uniones hechas aquí: productos que salen repetidos (de Shopify, de Dropi o creados a mano) cuentan como uno
+  const uniones = grupos().filter(g => (g.ids || []).some(x => String(x).includes(":")));
+  const unionDe = (clave) => uniones.find(g => g.ids.map(String).includes(clave));
+  filas = filas.map(f => { const g = unionDe(f.clave); return g ? { ...f, clave: `u:${g.id}`, nombre: g.nombre } : f; });
+  if (r.clave) { const u = unionDe(r.clave); filas = filas.filter(f => f.clave === r.clave || (u && f.clave === `u:${u.id}`)); }
   const dias = new Set(filas.map(f => f.fecha)).size;
+  // Día por día: dos renglones del mismo producto el mismo día (ya unidos) se suman
+  const sumar = (lista, llave) => {
+    const m = new Map();
+    for (const f of lista) {
+      const k = llave(f);
+      if (!m.has(k)) m.set(k, { ...f, _n: 0, pedidos: 0, cancelados: 0, uds: 0, sinConfirmar: 0, efectivas: 0, meta: 0, tiktok: 0, gasto: 0, utilidad: 0, _precio: 0, _prov: 0, _flete: 0, _fleteDev: 0, _eq: 0 });
+      const a = m.get(k);
+      a.pedidos += f.pedidos; a.cancelados += f.cancelados; a.uds += f.uds; a.sinConfirmar += f.sinConfirmar; a.efectivas += f.efectivas;
+      a.meta += f.meta; a.tiktok += f.tiktok; a.gasto += f.gasto; a.utilidad += f.utilidad;
+      a._precio += f.precio * f.pedidos; a._prov += f.proveedor * f.pedidos; a._flete += f.fleteBase * f.pedidos; a._fleteDev += f.fleteDev * f.pedidos; a._eq += f.equilibrio * f.pedidos;
+    }
+    return [...m.values()].map(a => {
+      const d = a.pedidos || 1;
+      return { ...a, precio: a._precio / d, proveedor: a._prov / d, fleteBase: a._flete / d, fleteDev: a._fleteDev / d, equilibrio: a._eq / d, cpa: a.efectivas > 0 ? a.gasto / a.efectivas : null,
+        utilProd: a.efectivas > 0 ? a.utilidad / a.efectivas : a._eq / d, pctCanc: a.pedidos ? a.cancelados / a.pedidos * 100 : 0,
+        devPct: a.pedidos ? (1 - a.efectivas / Math.max(1e-9, a.pedidos - a.cancelados)) * 100 : a.devPct, roi: a.gasto > 0 ? a.utilidad / a.gasto : null };
+    });
+  };
+  if (!r.porProducto && uniones.length) filas = sumar(filas, f => `${f.fecha}|${f.clave}`).sort((x, y) => (x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : y.utilidad - x.utilidad));
   if (r.porProducto) {
     const m = new Map();
     for (const f of filas) {
@@ -896,6 +919,7 @@ function rangoHTML() {
       ${[["7d", "Últimos 7 días"], ["mes", "Este mes"], ["mesPasado", "Mes pasado"], ["rango", "Rango"]].map(([k, tx]) => `<button class="fz-chip ${r.modo === k ? "activo" : ""}" onclick="fzRango('${k}')">${tx}</button>`).join("")}
       ${r.modo === "rango" ? `<input type="date" value="${desde}" onchange="fzRangoFecha('desde', this.value)"> a <input type="date" value="${hasta}" onchange="fzRangoFecha('hasta', this.value)">` : ""}
       <select onchange="fzRangoProducto(this.value)"><option value="">Todos los productos</option>${productos().map(p => `<option value="${esc(p.clave)}" ${r.clave === p.clave ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select>
+      <button class="fz-btn claro chico" onclick="fzAgruparRango()"><i data-lucide="combine"></i> Agrupar productos</button>
       <button class="fz-btn claro chico" onclick="fzExportarRango()"><i data-lucide="download"></i> Exportar</button>
     </div>
     <div class="fz-chips">
@@ -926,6 +950,69 @@ function rangoHTML() {
     </div>` : ""}
   </section>`;
 }
+
+// ---------- Agrupar productos que salen repetidos en la Vista por rango ----------
+window.fzAgruparRango = () => {
+  const [desde, hasta] = rangoFechas();
+  const todas = controlDiario(lineasRango(), { desde, hasta, grupos: grupos(), ...opcionesControl() });
+  const uniones = grupos().filter(g => (g.ids || []).some(x => String(x).includes(":")));
+  const enUnion = new Set(uniones.flatMap(g => g.ids.map(String)));
+  const porClave = new Map();
+  for (const f of todas) {
+    const a = porClave.get(f.clave) || { clave: f.clave, nombre: f.nombre, pedidos: 0, gasto: 0 };
+    a.pedidos += f.pedidos; a.gasto += f.gasto; porClave.set(f.clave, a);
+  }
+  const nombreDe = (clave) => porClave.get(clave)?.nombre || clave;
+  const sueltos = [...porClave.values()].filter(x => !enUnion.has(x.clave)).sort((a, b) => a.nombre.localeCompare(b.nombre, "es") || b.pedidos - a.pedidos);
+  const modal = document.createElement("div");
+  modal.className = "modal-overlay fz-modal";
+  modal.innerHTML = `
+    <div class="modal-box fz-modal-box">
+      <h3><i data-lucide="combine"></i> Agrupar productos</h3>
+      <p class="fz-mini">Marca los renglones que son el mismo producto (por ejemplo, el que llega de Shopify y el de Dropi, o el que creaste a mano) y únelos: en la Vista por rango salen en un solo renglón con todo sumado.</p>
+      <div class="fz-grupos-cols">
+        <div>
+          <h4>Productos de ${fechaCorta(desde)} a ${fechaCorta(hasta)}</h4>
+          <div class="fz-lista-chk">
+            ${sueltos.map(x => `<label><input type="checkbox" value="${esc(x.clave)}" class="fzChkUnion"> <span>${esc(x.nombre)}</span> <small>${x.pedidos} ped.${x.gasto ? ` · ${$$(x.gasto)} pauta` : ""}</small></label>`).join("") || `<p class="fz-mini">No hay productos sueltos.</p>`}
+          </div>
+          <input id="fzNombreUnion" placeholder="Nombre que se ve (ej: Pelador eléctrico)">
+          <button class="fz-btn" onclick="fzCrearUnion()"><i data-lucide="plus"></i> Unir seleccionados</button>
+        </div>
+        <div>
+          <h4>Unidos (${uniones.length})</h4>
+          ${uniones.map(g => `
+            <div class="fz-grupo">
+              <b>${esc(g.nombre)}</b>
+              ${g.ids.map(c => `<span>${esc(nombreDe(String(c)))}</span>`).join("")}
+              <button class="fz-btn claro chico" onclick="fzSepararUnion('${esc(g.id)}')"><i data-lucide="undo-2"></i> Separar</button>
+            </div>`).join("") || `<p class="fz-mini">Aún no has unido productos aquí.</p>`}
+        </div>
+      </div>
+      <div class="fz-modal-pie"><button class="fz-btn claro" onclick="fzCerrarGrupos()">Cerrar</button></div>
+    </div>`;
+  modal.onclick = (e) => { if (e.target === modal) fzCerrarGrupos(); };
+  document.body.appendChild(modal);
+  iconos();
+};
+async function guardarUniones(nuevos) {
+  const r = await api("PUT", "/api/finanzas/config", { pais: st.pais, grupos: nuevos });
+  st.config.grupos = r.grupos;
+  fzCerrarGrupos();
+  renderControl($("view"));
+  fzAgruparRango();
+}
+window.fzCrearUnion = async () => {
+  const claves = [...document.querySelectorAll(".fzChkUnion:checked")].map(x => x.value);
+  if (claves.length < 2) return avisar("Marca al menos 2 productos para unirlos", "error");
+  const nombre = $("fzNombreUnion")?.value.trim() || document.querySelector(".fzChkUnion:checked + span")?.textContent || "Producto";
+  try { await guardarUniones([...grupos(), { id: Math.random().toString(36).slice(2, 10), nombre, ids: claves }]); avisar("Productos unidos ✓"); }
+  catch (err) { avisar(err.message, "error"); }
+};
+window.fzSepararUnion = async (id) => {
+  try { await guardarUniones(grupos().filter(g => g.id !== id)); avisar("Separados"); }
+  catch (err) { avisar(err.message, "error"); }
+};
 
 window.fzRango = (m) => { st.rango.modo = m; renderControl($("view")); metaRango(); };
 window.fzRangoFecha = (k, v) => { st.rango[k] = v; renderControl($("view")); metaRango(); };
@@ -1038,8 +1125,8 @@ window.fzAbrirGrupos = () => {
           <button class="fz-btn" onclick="fzCrearGrupo()"><i data-lucide="plus"></i> Unir seleccionados</button>
         </div>
         <div>
-          <h4>Grupos (${grupos().length})</h4>
-          ${grupos().map(g => `
+          <h4>Grupos (${grupos().filter(g => !g.ids.some(x => String(x).includes(":"))).length})</h4>
+          ${grupos().filter(g => !g.ids.some(x => String(x).includes(":"))).map(g => `
             <div class="fz-grupo">
               <b>${esc(g.nombre)}</b>
               ${g.ids.map(id => `<span>${esc(sueltos.get(String(id)) || id)} <small>${conteo.get(String(id))?.size || 0} ped.</small></span>`).join("")}

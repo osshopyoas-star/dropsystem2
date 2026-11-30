@@ -310,7 +310,7 @@ Sin rodeos, sin inventar datos que no estén en las cifras. Si la publicidad est
         set.grupos = req.body.grupos.slice(0, 100).map(g => ({
           id: String(g?.id || Math.random().toString(36).slice(2, 10)).slice(0, 20),
           nombre: String(g?.nombre || "Grupo").slice(0, 120),
-          ids: [...new Set((Array.isArray(g?.ids) ? g.ids : []).map(x => String(x).slice(0, 40)))].slice(0, 50)
+          ids: [...new Set((Array.isArray(g?.ids) ? g.ids : []).map(x => String(x).slice(0, 80)))].slice(0, 50)
         })).filter(g => g.ids.length >= 2);
       }
       const { $unset, ...soloSet } = set;
