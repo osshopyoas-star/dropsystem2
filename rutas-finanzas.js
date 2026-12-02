@@ -84,7 +84,8 @@ const configSchema = new mongoose.Schema({
   productosExtra: { type: [mongoose.Schema.Types.Mixed], default: [] }, // { clave: "p:n...", nombre } creados a mano (aún sin pedidos en Dropi)
   trm: { type: Number, default: null },                           // 1 USD en COP que tú fijaste (si no, la TRM del día)
   trmManual: { type: Boolean, default: false },
-  costosOperativos: { type: [mongoose.Schema.Types.Mixed], default: [] },   // { id, mes: "2026-09", desc, valor, moneda }
+  costosOperativos: { type: [mongoose.Schema.Types.Mixed], default: [] },
+  cancManual: { type: [mongoose.Schema.Types.Mixed], default: [] },   // { id, fecha, cantidad, clave, nombre }: cancelados antes de entrar a Dropi   // { id, mes: "2026-09", desc, valor, moneda }
   metasMes: { type: mongoose.Schema.Types.Mixed, default: {} },
   enlacesShopify: { type: mongoose.Schema.Types.Mixed, default: {} },      // { idProductoShopify: idProductoDropi } para cruzar pedidos de Shopify con Dropi              // { "2026-11": 10000000 } utilidad que quieres ese mes
   ultimaImportacion: { type: Date, default: null },
@@ -140,6 +141,18 @@ export function limpiarLinea(l = {}) {
 
 // Costos operativos del mes (Shopify, Releasit, IA, salarios...): solo lo que tú escribes
 export const MAX_COSTOS_OP = 300;
+// Pedidos que cancelaste antes de pasarlos a Dropi (no salen en el Excel)
+export function limpiarCancManual(lista) {
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(0, 2000).map(c => ({
+    id: String(c?.id || "").replace(/[^a-z0-9]/gi, "").slice(0, 16) || Math.random().toString(36).slice(2, 10),
+    fecha: /^\d{4}-\d{2}-\d{2}$/.test(String(c?.fecha)) ? String(c.fecha) : "",
+    cantidad: Math.min(100000, Math.max(0, Math.round(Number(c?.cantidad) || 0))),
+    clave: String(c?.clave || "").slice(0, 80),
+    nombre: String(c?.nombre || "").replace(/[\u0000-\u001f]+/g, " ").trim().slice(0, 120)
+  })).filter(c => c.fecha && c.cantidad > 0);
+}
+
 export function limpiarCostosOperativos(lista) {
   if (!Array.isArray(lista)) return [];
   return lista.slice(0, MAX_COSTOS_OP).map(c => ({
@@ -273,7 +286,7 @@ Sin rodeos, sin inventar datos que no estén en las cifras. Si la publicidad est
         pais: p, cuenta: cfg?.cuenta || "", devPct: cfg?.devPct ?? 25, cancPct: cfg?.cancPct ?? null, fletePromedio: cfg?.fletePromedio ?? null, metaEntrega: cfg?.metaEntrega ?? 70,
         grupos: cfg?.grupos || [], ultimaImportacion: cfg?.ultimaImportacion || null,
         metaCuentas: cfg?.metaCuentas || [], trm: cfg?.trmManual ? cfg.trm : null,
-        trmDia: oficial.valor || null, costosOperativos: cfg?.costosOperativos || [], metasMes: cfg?.metasMes || {},
+        trmDia: oficial.valor || null, costosOperativos: cfg?.costosOperativos || [], metasMes: cfg?.metasMes || {}, cancManual: cfg?.cancManual || [],
         dias, desde: dias[0] || null, hasta: dias[dias.length - 1] || null
       });
     } catch (err) {
@@ -299,6 +312,7 @@ Sin rodeos, sin inventar datos que no estén en las cifras. Si la publicidad est
         else { set.trm = Math.min(20000, Math.max(100, v)); set.trmManual = true; }
       }
       if (Array.isArray(req.body?.costosOperativos)) set.costosOperativos = limpiarCostosOperativos(req.body.costosOperativos);
+      if (Array.isArray(req.body?.cancManual)) set.cancManual = limpiarCancManual(req.body.cancManual);
       // Meta de utilidad de un mes: { mes: "2026-11", valor } (0 o vacío la borra)
       const mm = req.body?.metaMes;
       if (mm && /^\d{4}-(0[1-9]|1[0-2])$/.test(String(mm.mes))) {
@@ -317,7 +331,7 @@ Sin rodeos, sin inventar datos que no estén en las cifras. Si la publicidad est
       const cfg = await FinanzasConfig.findOneAndUpdate(
         { owner: req.user.uid, pais: p }, { $set: soloSet, ...($unset ? { $unset } : {}), $setOnInsert: { owner: req.user.uid, pais: p } }, { upsert: true, new: true }
       ).lean();
-      res.json({ ok: true, metasMes: cfg.metasMes || {}, devPct: cfg.devPct, cancPct: cfg.cancPct ?? null, fletePromedio: cfg.fletePromedio ?? null, metaEntrega: cfg.metaEntrega, grupos: cfg.grupos || [], cuenta: cfg.cuenta || "", metaCuentas: cfg.metaCuentas || [], trm: cfg.trmManual ? cfg.trm : null, costosOperativos: cfg.costosOperativos || [] });
+      res.json({ ok: true, metasMes: cfg.metasMes || {}, devPct: cfg.devPct, cancPct: cfg.cancPct ?? null, fletePromedio: cfg.fletePromedio ?? null, metaEntrega: cfg.metaEntrega, grupos: cfg.grupos || [], cuenta: cfg.cuenta || "", metaCuentas: cfg.metaCuentas || [], trm: cfg.trmManual ? cfg.trm : null, costosOperativos: cfg.costosOperativos || [], cancManual: cfg.cancManual || [] });
     } catch (err) {
       console.error("Error guardando ajustes de finanzas:", err);
       res.status(500).json({ error: "No se pudo guardar" });

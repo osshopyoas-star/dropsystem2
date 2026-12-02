@@ -6255,3 +6255,10 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .bv-reiniciar { margin-top: 16px; font-size: 13px; }
 .bv-reiniciar summary { cursor: pointer; color: #94a3b8; }
 .bv-reiniciar .est-btn { margin-top: 8px; }
+
+.fz-canc-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 8px; }
+.fz-canc-form label { display: grid; gap: 4px; font-size: 12px; color: #64748b; }
+.fz-canc-form input, .fz-canc-form select { padding: 7px 9px; border: 1px solid #cbd5e1; border-radius: 9px; font: inherit; font-size: 13px; }
+.fz-canc-form input[type=number] { width: 90px; }
+.fz-canc-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.fz-canc-lista span { font-size: 12px; background: #f1f5f9; border-radius: 99px; padding: 4px 10px; color: #334155; }

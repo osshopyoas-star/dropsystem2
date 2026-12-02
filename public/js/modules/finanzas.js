@@ -1251,18 +1251,19 @@ function renderReporte(view) {
     <section class="fz-salud ${salud[0]}"><span><i data-lucide="trending-up"></i> ${salud[1]}</span><b>${pct(r.margenNeto)} <small>MARGEN NETO</small></b></section>
 
     <div class="fz-kpis">
-      <div class="fz-kpi"><small>TOTAL DE PEDIDOS</small><b>${r.pedidos}</b><span>${r.transito} en tránsito · ${r.novedades} novedad${r.novedades === 1 ? "" : "es"} por gestionar</span></div>
+      <div class="fz-kpi"><small>TOTAL DE PEDIDOS</small><b>${r.pedidos}</b><span>${r.transito} en tránsito · ${r.novedades} novedad${r.novedades === 1 ? "" : "es"} por gestionar${r.cancManual ? ` · incluye ${r.cancManual} cancelado${r.cancManual === 1 ? "" : "s"} antes de Dropi` : ""}</span></div>
       <div class="fz-kpi"><small>TASA DE ENTREGA</small><b class="${r.tasaEntrega < (c.metaEntrega || 70) ? "rojo" : "verde"}">${pct(r.tasaEntrega)}</b><span>${r.entregados} entregados de ${r.despachados} despachados</span></div>
       <div class="fz-kpi"><small>TOTAL FACTURADO</small><b>${$$(r.facturado)}</b><span>de los pedidos despachados (${pct(r.pedidos ? r.despachados / r.pedidos * 100 : 0)} de tus pedidos salieron)</span></div>
       <div class="fz-kpi"><small>VALOR ENTREGADO</small><b>${$$(r.valorEntregado)}</b><span>${r.entregados} entregados: lo que entra a la wallet</span></div>
       <div class="fz-kpi"><small>GANANCIA BRUTA</small><b>${$$s(r.gananciaBruta)}</b><span>wallet menos costo de devoluciones · margen ${pct(r.margenBruto)} sobre lo entregado</span></div>
     </div>
+    ${G ? "" : tarjetaCancManual(desde, hasta)}
 
     <div class="fz-dos">
       <section class="fz-card">
         <h3>Estado de pedidos</h3><p class="fz-mini">${r.despachados} despachados</p>
         ${[["entregado", r.entregados], ["transito", r.transito], ["novedad", r.novedades], ["devolucion", r.devoluciones], ["cancelado", r.cancelados], ["pendiente", r.pendientes]].map(([k, v]) => `
-          <div class="fz-estado"><span><i style="background:${COLOR[k]}"></i>${NOMBRE_GRUPO[k]}${k === "devolucion" && r.despachados && v / r.despachados > 0.2 ? ` <em class="fz-tag rojo">ALTO</em>` : ""}</span><b>${v}</b>${barra(v, k === "cancelado" || k === "pendiente" ? r.pedidos : r.despachados, COLOR[k])}<small>${pct(k === "cancelado" || k === "pendiente" ? (r.pedidos ? v / r.pedidos * 100 : 0) : (r.despachados ? v / r.despachados * 100 : 0))}</small></div>`).join("")}
+          <div class="fz-estado"><span><i style="background:${COLOR[k]}"></i>${NOMBRE_GRUPO[k]}${k === "cancelado" && r.cancManual ? ` <em class="fz-tag">${r.cancManual} antes de Dropi</em>` : ""}${k === "devolucion" && r.despachados && v / r.despachados > 0.2 ? ` <em class="fz-tag rojo">ALTO</em>` : ""}</span><b>${v}</b>${barra(v, k === "cancelado" || k === "pendiente" ? r.pedidos : r.despachados, COLOR[k])}<small>${pct(k === "cancelado" || k === "pendiente" ? (r.pedidos ? v / r.pedidos * 100 : 0) : (r.despachados ? v / r.despachados * 100 : 0))}</small></div>`).join("")}
       </section>
       <section class="fz-card">
         <h3>Pedidos por día</h3><p class="fz-mini">Volumen diario</p>
@@ -1346,7 +1347,7 @@ function operativosPeriodo(desde, hasta) {
 }
 function reporteActual(desde, hasta) {
   const gasto = gastoRango(desde, hasta, st.rep.clave);
-  return reporteFinanciero(st.lineas, { desde, hasta, clave: st.rep.clave, grupos: grupos(), gastoMeta: gasto.meta, gastoTiktok: gasto.tiktok, costosOperativos: st.rep.clave ? 0 : operativosPeriodo(desde, hasta).total, referenciaEntrega: st.rep.referencia });
+  return reporteFinanciero(st.lineas, { desde, hasta, clave: st.rep.clave, grupos: grupos(), gastoMeta: gasto.meta, gastoTiktok: gasto.tiktok, costosOperativos: st.rep.clave ? 0 : operativosPeriodo(desde, hasta).total, referenciaEntrega: st.rep.referencia, cancManual: cancManualEn(desde, hasta, st.rep.clave) });
 }
 const NOMBRE_MES = (mes) => new Date(mes + "-15T12:00:00Z").toLocaleDateString("es-CO", { month: "long", year: "numeric", timeZone: "UTC" }).replace(/^\w/, c => c.toUpperCase());
 
@@ -1433,6 +1434,43 @@ window.fzCostosCopiar = (mes) => {
 };
 
 // ---------- Lo que se ve en pantalla (en vivo o del reporte guardado) ----------
+// ---------- Cancelados antes de Dropi (los escribes tú) ----------
+const cancManualLista = () => (Array.isArray(st.config?.cancManual) ? st.config.cancManual : []);
+function cancManualEn(desde, hasta, clave = "") {
+  return cancManualLista().filter(c => c.fecha >= desde && c.fecha <= hasta && (!clave || c.clave === clave)).reduce((a, c) => a + c.cantidad, 0);
+}
+function tarjetaCancManual(desde, hasta) {
+  const lista = cancManualLista().filter(c => c.fecha >= desde && c.fecha <= hasta).sort((a, b) => (a.fecha < b.fecha ? 1 : -1));
+  const total = lista.filter(c => !st.rep.clave || c.clave === st.rep.clave).reduce((a, c) => a + c.cantidad, 0);
+  const ayer = sumarDias(hoyISO(), -1);
+  return `<section class="fz-card fz-canc-manual">
+    <div class="fz-card-head"><h3><i data-lucide="ban"></i> Cancelados antes de Dropi</h3><small>los que cancelas antes de pasarlos a Dropi: no salen en el Excel · en este periodo: <b>${total}</b></small></div>
+    <div class="fz-canc-form">
+      <label>Día<input type="date" id="fzCmFecha" value="${ayer >= desde && ayer <= hasta ? ayer : hasta}"></label>
+      <label>Cantidad<input type="number" id="fzCmCant" min="1" step="1" placeholder="Ej: 5"></label>
+      <label>Producto (opcional)<select id="fzCmProd"><option value="">Sin producto</option>${productos().map(p => `<option value="${esc(p.clave)}" ${st.rep.clave === p.clave ? "selected" : ""}>${esc(p.nombre)}</option>`).join("")}</select></label>
+      <button class="fz-btn chico" onclick="fzCancAgregar()"><i data-lucide="plus"></i> Agregar</button>
+    </div>
+    ${lista.length ? `<div class="fz-canc-lista">${lista.map(c => `<span>${fechaCorta(c.fecha)} · <b>${c.cantidad}</b>${c.nombre ? ` · ${esc(c.nombre)}` : ""} <button class="fz-link" title="Quitar" onclick="fzCancQuitar('${esc(c.id)}')">✕</button></span>`).join("")}</div>` : ""}
+  </section>`;
+}
+async function guardarCancManual(lista) {
+  const r = await api("PUT", "/api/finanzas/config", { pais: st.pais, cancManual: lista });
+  st.config.cancManual = r.cancManual || lista;
+  PAGINAS[st.pagina]($("view"));
+}
+window.fzCancAgregar = async () => {
+  const fecha = $("fzCmFecha")?.value, cantidad = Math.round(Number($("fzCmCant")?.value) || 0);
+  const clave = $("fzCmProd")?.value || "";
+  if (!fecha) return avisar("Elige el día", "error");
+  if (!(cantidad > 0)) return avisar("Escribe cuántos pedidos cancelaste", "error");
+  try { await guardarCancManual([...cancManualLista(), { id: Math.random().toString(36).slice(2, 10), fecha, cantidad, clave, nombre: clave ? nombreDe(clave) : "" }]); avisar("Cancelados agregados ✓"); }
+  catch (e) { avisar(e.message, "error"); }
+};
+window.fzCancQuitar = async (id) => {
+  try { await guardarCancManual(cancManualLista().filter(c => c.id !== id)); } catch (e) { avisar(e.message, "error"); }
+};
+
 function datosReporte() {
   const G = st.rep.guardado;
   if (G) return { nombre: G.nombre, desde: G.desde, hasta: G.hasta, clave: G.clave, producto: G.producto, ...G.datos };
@@ -1453,7 +1491,7 @@ function datosEnVivo(desde, hasta, clave) {
   const gasto = gastoRango(desde, hasta, clave);
   return {
     desde, hasta, clave, producto: clave ? nombreDe(clave) : "",
-    r: reporteFinanciero(st.lineas, { desde, hasta, clave, grupos: grupos(), gastoMeta: gasto.meta, gastoTiktok: gasto.tiktok, costosOperativos: clave ? 0 : op.total, referenciaEntrega: st.rep.referencia }), op,
+    r: reporteFinanciero(st.lineas, { desde, hasta, clave, grupos: grupos(), gastoMeta: gasto.meta, gastoTiktok: gasto.tiktok, costosOperativos: clave ? 0 : op.total, referenciaEntrega: st.rep.referencia, cancManual: cancManualEn(desde, hasta, clave) }), op,
     costos: clave ? [] : costosOp().filter(x => op.meses.some(m => m.mes === x.mes)).map(({ desc, mes, valor, moneda }) => ({ desc, mes, valor, moneda })),
     rent: clave ? null : rentabilidadProductos(st.lineas, { desde, hasta, grupos: grupos(), pauta: Object.values(st.pauta) }),
     pautaProd, otros, moneda: MONEDA_LOCAL(), trm: trmUso(), estadosDe: st.config?.ultimaImportacion || null

@@ -371,7 +371,9 @@ export function costosPeriodo(costos = [], { desde, hasta, completos = false, co
   return { total: meses.reduce((a, x) => a + x.cuenta, 0), meses };
 }
 
-export function reporteFinanciero(lineas, { desde, hasta, clave = "", grupos = [], gastoMeta = 0, gastoTiktok = 0, costosOperativos = 0, referenciaEntrega = 70 } = {}) {
+// cancManual: pedidos que cancelaste antes de pasarlos a Dropi (suman a pedidos y a cancelados; no salieron, así que no cambian la tasa de entrega)
+export function reporteFinanciero(lineas, { desde, hasta, clave = "", grupos = [], gastoMeta = 0, gastoTiktok = 0, costosOperativos = 0, referenciaEntrega = 70, cancManual = 0 } = {}) {
+  const extraCanc = Math.max(0, Math.round(Number(cancManual) || 0));
   const sel = lineas.filter(l => (!desde || l.fecha >= desde) && (!hasta || l.fecha <= hasta) && (!clave || claveProducto(l.productoId, grupos) === clave));
   const ordenes = porOrden(sel);
   const cuenta = (g) => ordenes.filter(o => o.grupo === g);
@@ -432,8 +434,8 @@ export function reporteFinanciero(lineas, { desde, hasta, clave = "", grupos = [
   };
 
   return {
-    pedidos: ordenes.length, despachados: despachados.length,
-    entregados: entregados.length, devoluciones: devoluciones.length, cancelados: cancelados.length,
+    pedidos: ordenes.length + extraCanc, despachados: despachados.length, cancManual: extraCanc, canceladosDropi: cancelados.length,
+    entregados: entregados.length, devoluciones: devoluciones.length, cancelados: cancelados.length + extraCanc,
     pendientes: pendientes.length, transito: transito.length, novedades: novedades.length,
     tasaEntrega: despachados.length ? entregados.length / despachados.length * 100 : 0,
     facturado: suma(despachados, "total"),
