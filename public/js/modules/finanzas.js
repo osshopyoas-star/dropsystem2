@@ -1261,9 +1261,9 @@ function renderReporte(view) {
 
     <div class="fz-dos">
       <section class="fz-card">
-        <h3>Estado de pedidos</h3><p class="fz-mini">% sobre los ${r.pedidos} pedidos (suman 100%) · ${r.despachados} despachados · la tasa de entrega se mide sobre los despachados</p>
+        <h3>Estado de pedidos</h3><p class="fz-mini">${r.pedidos} pedidos · ${r.despachados} despachados</p><div class="fz-estado fz-estado-cab"><span></span><b></b><i></i><small>DEL TOTAL</small><small class="fz-desp">DE LOS DESPACHADOS</small></div>
         ${[["entregado", r.entregados], ["transito", r.transito], ["novedad", r.novedades], ["devolucion", r.devoluciones], ["cancelado", r.cancelados], ["pendiente", r.pendientes]].map(([k, v]) => `
-          <div class="fz-estado"><span><i style="background:${COLOR[k]}"></i>${NOMBRE_GRUPO[k]}${k === "cancelado" && r.cancManual ? ` <em class="fz-tag">${r.cancManual} antes de Dropi</em>` : ""}${k === "devolucion" && r.despachados && v / r.despachados > 0.2 ? ` <em class="fz-tag rojo">ALTO</em>` : ""}</span><b>${v}</b>${barra(v, r.pedidos, COLOR[k])}<small>${pct(r.pedidos ? v / r.pedidos * 100 : 0)}</small></div>`).join("")}
+          <div class="fz-estado"><span><i style="background:${COLOR[k]}"></i>${NOMBRE_GRUPO[k]}${k === "cancelado" && r.cancManual ? ` <em class="fz-tag">${r.cancManual} antes de Dropi</em>` : ""}${k === "devolucion" && r.despachados && v / r.despachados > 0.2 ? ` <em class="fz-tag rojo">ALTO</em>` : ""}</span><b>${v}</b>${barra(v, r.pedidos, COLOR[k])}<small>${pct(r.pedidos ? v / r.pedidos * 100 : 0)}</small><small class="fz-desp" title="Sobre los ${r.despachados} despachados">${["entregado", "transito", "novedad", "devolucion"].includes(k) ? pct(r.despachados ? v / r.despachados * 100 : 0) : "—"}</small></div>`).join("")}
       </section>
       <section class="fz-card">
         <h3>Pedidos por día</h3><p class="fz-mini">Volumen diario</p>

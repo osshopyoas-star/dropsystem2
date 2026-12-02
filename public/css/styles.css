@@ -6262,3 +6262,8 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .fz-canc-form input[type=number] { width: 90px; }
 .fz-canc-lista { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .fz-canc-lista span { font-size: 12px; background: #f1f5f9; border-radius: 99px; padding: 4px 10px; color: #334155; }
+.fz-estado { grid-template-columns: 1fr 50px 90px 56px 72px; }
+.fz-estado small.fz-desp { text-align: right; color: #64748b; font-weight: 600; }
+.fz-estado-cab { padding: 2px 0 4px; border-bottom: 1px solid #e2e8f0; }
+.fz-estado-cab small { font-size: 9px; letter-spacing: .4px; color: #94a3b8; text-align: right; line-height: 1.2; }
+@media (max-width: 640px) { .fz-estado { grid-template-columns: 1fr 40px 60px 50px 56px; gap: 6px; } }
