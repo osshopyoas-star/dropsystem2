@@ -10,7 +10,7 @@ import mongoose from "mongoose";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
-import { RECETAS_AD, FORMATOS_AD, FECHAS_AD, mezclarAds } from "./public/js/core/anuncios.js";
+import { RECETAS_AD, FORMATOS_AD, FECHAS_AD, mezclarAds, resenasConTexto } from "./public/js/core/anuncios.js";
 
 // ---------- Claves ----------
 const claveSchema = new mongoose.Schema({
@@ -248,7 +248,7 @@ function servidorMCP(clave, base, publico) {
     proyecto_id: proyectoArg, avatar: avatarArg, cantidad: z.number().int().min(1).max(8).default(5),
     con_precio: z.enum(["0", "1", "2", "mitad"]).default("1"), fecha: z.enum(Object.keys(FECHAS_AD).filter(Boolean)).optional(),
     formato: z.enum(Object.keys(FORMATOS_AD)).default("4:5"),
-    estructuras: z.array(z.string()).optional().describe("Opcional: códigos E1…E18 para elegirlas a mano")
+    estructuras: z.array(z.string()).optional().describe("Opcional: códigos E1…E23 para elegirlas a mano")
   }, async (a) => {
     try {
       const p = await api("GET", `/api/proyectos/${proyecto_id(a)}`);
@@ -257,9 +257,10 @@ function servidorMCP(clave, base, publico) {
       const hayPaquetes = p.ficha?.oferta?.tipo === "paquetes";
       let plan;
       if (a.estructuras?.length) {
-        const claves = a.estructuras.map(c => String(c).toLowerCase().replace(/^e?/, "e")).filter(k => RECETAS_AD[k]).slice(0, 8);
+        const conRes = resenasConTexto(p.ficha).length > 0;
+        const claves = a.estructuras.map(c => String(c).toLowerCase().replace(/^e?/, "e")).filter(k => RECETAS_AD[k] && (!RECETAS_AD[k].resenas || conRes)).slice(0, 8);
         plan = claves.map((k, i) => ({ estructura: k, precio: ["si", "protagonista"].includes(RECETAS_AD[k].precio) }));
-      } else plan = mezclarAds({ n: a.cantidad, conPrecio: p.ficha?.precio ? a.con_precio : 0, fecha: a.fecha || "", hayDolor: !!p.avatares?.find(x => x.id === av)?.problema, hayPaquetes });
+      } else plan = mezclarAds({ n: a.cantidad, conPrecio: p.ficha?.precio ? a.con_precio : 0, fecha: a.fecha || "", hayDolor: !!p.avatares?.find(x => x.id === av)?.problema, hayPaquetes, hayResenas: resenasConTexto(p.ficha).length > 0 });
       const nuevos = plan.map(x => ({ id: crypto.randomBytes(4).toString("hex"), estructura: x.estructura, formato: a.formato, precio: x.precio && !!p.ficha?.precio, fecha: x.estructura === "e12" ? (a.fecha || "") : "", nota: "", prompt: "", hecha: false }));
       const todos = [...(r.ads || []), ...nuevos].slice(-12);
       await api("PUT", rama(proyecto_id(a), av), { ads: todos });

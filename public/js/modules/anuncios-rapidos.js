@@ -119,7 +119,7 @@ function render() {
       </div>
       <div class="est-ad-grid est-ad-grid-18">
         ${Object.entries(RECETAS_AD).map(([k, e]) => `
-          <button class="est-ad-op ${sel.has(k) ? "sel" : ""} ${(e.conFecha && !fecha) || k === "e10" ? "apagado" : ""}" title="${esc(e.desc)}" onclick="arSel('${k}')">
+          <button class="est-ad-op ${sel.has(k) ? "sel" : ""} ${(e.conFecha && !fecha) || k === "e10" || e.resenas ? "apagado" : ""}" title="${esc(e.desc)}" onclick="arSel('${k}')">
             <span class="est-ad-mini-img"><img src="/api/anuncios/referencia/${k}" alt="" loading="lazy" onerror="this.style.visibility='hidden'"></span>
             <span><b>${e.cod}</b> ${esc(e.nombre)}</span>
             <span class="est-ad-tags">${TAGS_AD(e).map(t => `<em>${t}</em>`).join("")}${sel.has(k) && pl[k] ? `<em class="precio">$ en este</em>` : ""}</span>
@@ -201,6 +201,7 @@ window.arFormato = (f) => { formato = FORMATOS_AD[f] ? f : "4:5"; repintar(); };
 window.arSel = (k) => {
   leerProducto();
   if (k === "e10") return avisar("La tabla de packs necesita paquetes de 1, 2 y 3 unidades: úsala desde Desarrollo", "error");
+  if (RECETAS_AD[k]?.resenas) return avisar("La reseña real necesita reseñas de clientes en la Ficha: úsala desde Desarrollo", "error");
   if (RECETAS_AD[k]?.conFecha && !fecha && !sel.has(k)) return avisar("Elige primero una fecha especial", "error");
   if (sel.has(k)) sel.delete(k); else if (sel.size < 10) sel.add(k); else return avisar("Máximo 10 a la vez", "error");
   preciosMezcla = null; render();

@@ -13,7 +13,8 @@ export const FORMATOS_AD = {
 
 export const MAX_ADS = 12;
 
-// ---------- 18 estructuras sacadas de 51 anuncios ganadores (docs/referencias/anuncios/E1…E18) ----------
+// ---------- 23 estructuras sacadas de anuncios ganadores (docs/referencias/anuncios/E1…E23) ----------
+// resenas: true = solo se puede si la Ficha tiene reseñas reales (E22)
 // persona: si | no | opcional | parcial | mixta · precio: si | no | opcional | pequeno | protagonista
 // familia "dolor" = dolor o comparación · tono: elegante | comercial | foto
 const E = (o) => o;
@@ -89,12 +90,34 @@ export const RECETAS_AD = {
   e18: E({ cod: "E18", carpeta: "E18-escena-arriba-beneficios-abajo", nombre: "Escena arriba + beneficios abajo", persona: "opcional", precio: "no", tono: "comercial",
     desc: "Arriba la escena del resultado con 2 frases de beneficio a los lados; abajo el producto grande y 4 beneficios en píldoras.",
     bloques: ["Mitad de arriba: la escena del resultado de usar el producto, con 2 frases de beneficio grandes a los lados.", "Mitad de abajo, sobre un fondo de color con borde curvo: el producto grande a un lado.", "Al otro lado, una lista de 4 beneficios en píldoras redondeadas, cada una con su ícono."],
-    dibujo: [["r", 0, 0, 60, 44, "g"], T(10, 16, 4, "w"), T(10, 16, 40, "w"), ["r", 0, 44, 60, 46, "a"], ["r", 4, 50, 26, 8, "w", 4], ["r", 4, 60, 26, 8, "w", 4], ["r", 4, 70, 26, 8, "w", 4], ["r", 4, 80, 26, 8, "w", 4], ["r", 36, 48, 18, 38, "g", 3]] })
+    dibujo: [["r", 0, 0, 60, 44, "g"], T(10, 16, 4, "w"), T(10, 16, 40, "w"), ["r", 0, 44, 60, 46, "a"], ["r", 4, 50, 26, 8, "w", 4], ["r", 4, 60, 26, 8, "w", 4], ["r", 4, 70, 26, 8, "w", 4], ["r", 4, 80, 26, 8, "w", 4], ["r", 36, 48, 18, 38, "g", 3]] }),
+  e19: E({ cod: "E19", carpeta: "E19-pantalla-de-celular", nombre: "Pantalla de celular", persona: "opcional", precio: "opcional", tono: "comercial",
+    desc: "Imita algo de la pantalla del celular (ventana emergente, llamada entrante o búsqueda) con el producto como protagonista.",
+    bloques: ["Fondo: una foto real del producto en su ambiente o en una mano, un poco desenfocada u oscurecida.", "Encima, una pieza de pantalla de celular dibujada limpia y realista según la VERSIÓN de este anuncio, sin logos de apps ni marcas reales.", "Textos cortos de la pantalla: el titular y, si la versión los lleva, 2 botones con frases de 1 a 4 palabras.", "Una línea pequeña abajo (opcional)."],
+    dibujo: [["r", 0, 0, 60, 90, "g"], ["r", 12, 26, 36, 34, "w", 4], T(31, 26, 17), ["r", 16, 38, 28, 12, "m", 2], ["r", 14, 53, 15, 5, "m", 2], ["r", 31, 53, 15, 5, "a", 2]] }),
+  e20: E({ cod: "E20", carpeta: "E20-chat-de-preguntas", nombre: "Chat de preguntas", persona: "no", precio: "no", tono: "comercial",
+    desc: "Pantalla de chat: el cliente pregunta una duda típica de compra y la tienda responde con un dato real de la Ficha.",
+    bloques: ["La imagen es una pantalla de chat (burbujas como en WhatsApp o mensajes), sin logo ni nombre de la app.", "Burbuja gris del cliente con una duda típica de compra (ej. '¿Se paga al recibir?').", "Burbuja de color de la tienda respondiendo con un dato real (pago contra entrega, envío, garantía).", "Una burbuja con la foto del producto (tarjeta con la foto y una línea corta).", "Sin nombres, sin fotos de perfil, sin elogios ni reseñas inventadas; hora pequeña opcional."],
+    dibujo: [["r", 0, 0, 60, 90, "w"], ["r", 0, 0, 60, 8, "d"], ["r", 4, 14, 34, 9, "m", 4], ["r", 22, 27, 34, 9, "a", 4], ["r", 22, 40, 34, 32, "g", 4], T(80, 20, 36, "m")] }),
+  e21: E({ cod: "E21", carpeta: "E21-lista-de-razones", nombre: "Lista de razones", persona: "no", precio: "no", tono: "elegante",
+    desc: "Titular tipo '3 razones para…' y una lista numerada de 3 o 4 razones al lado del producto grande.",
+    bloques: ["Titular grande arriba tipo '3 razones para…' o '4 razones por las que…', con una palabra subrayada o resaltada.", "Una lista NUMERADA de 3 o 4 razones, una debajo de otra: círculo con el número + franja con 3 a 6 palabras.", "El producto grande a un lado de la lista, de estudio o sobre una superficie del nicho.", "Fondo de un solo color o degradado suave."],
+    dibujo: [["r", 0, 0, 60, 90, "d"], T(6, 36, 4, "w"), T(12, 28, 4, "a"), ["c", 7, 30, 3, "a"], ["r", 11, 27, 24, 6, "w", 3], ["c", 7, 40, 3, "a"], ["r", 11, 37, 24, 6, "w", 3], ["c", 7, 50, 3, "a"], ["r", 11, 47, 24, 6, "w", 3], ["c", 7, 60, 3, "a"], ["r", 11, 57, 24, 6, "w", 3], ["r", 38, 26, 18, 48, "g", 4]] }),
+  e22: E({ cod: "E22", carpeta: "E22-resena-real-del-cliente", nombre: "Reseña real del cliente", persona: "no", precio: "no", tono: "elegante", resenas: true,
+    desc: "Una reseña REAL de la Ficha, copiada exacta, en una tarjeta o cita grande sobre una foto del producto. Solo si tienes reseñas.",
+    bloques: ["Fondo: el producto en su ambiente o sobre una superficie del nicho (puede ir desenfocado detrás).", "Encima, una tarjeta redondeada (blanca o de color) con la RESEÑA REAL copiada EXACTA entre comillas, en letra grande y legible.", "Debajo de la reseña: la firma tal como viene (nombre o iniciales y ciudad); estrellas solo si la reseña las tiene.", "El producto visible y sin tapar por la tarjeta."],
+    dibujo: [["r", 0, 0, 60, 90, "g"], ["r", 6, 18, 48, 40, "w", 4], T(23, 20, 20, "a"), T(32, 38, 11), T(38, 38, 11), T(44, 30, 15), T(51, 16, 22, "m"), ["r", 30, 62, 24, 24, "m", 3]] }),
+  e23: E({ cod: "E23", carpeta: "E23-foto-casera-con-subtitulos", nombre: "Foto casera con subtítulos", persona: "si", precio: "no", tono: "foto",
+    desc: "Foto tipo tomada con el celular en una casa real, con 1 o 2 renglones en cajitas blancas como subtítulo de TikTok.",
+    bloques: ["Foto tomada con el celular en una casa real (luz natural, nada de estudio): la persona usando el producto o mostrándolo (frente al espejo, en la cocina, en la sala).", "Arriba, 1 o 2 renglones de texto en cajitas blancas con letra negra, estilo subtítulo de TikTok o Reels (frase en primera persona del día a día, sin promesas).", "Nada más: sin íconos, sin barra, sin botón, sin precio."],
+    dibujo: [["r", 0, 0, 60, 90, "g"], ["r", 8, 8, 44, 6, "w", 1], ["r", 14, 16, 32, 6, "w", 1], ["r", 18, 28, 24, 58, "m", 3]] })
 };
 export const TAGS_AD = (r) => [r.persona === "no" ? "sin persona" : r.persona === "si" ? "con persona" : "", ["si", "protagonista"].includes(r.precio) ? "con precio" : "", r.familia === "dolor" ? "dolor" : "", r.conFecha ? "fecha" : ""].filter(Boolean);
 export const llevaPersonaAd = (r) => ["si", "mixta"].includes(r?.persona);
 export const precioObligatorio = (r) => ["si", "protagonista"].includes(r?.precio);
 export const precioPosible = (r) => r && r.precio !== "no";
+// Reseñas reales de la Ficha que sirven para un anuncio (con texto)
+export const resenasConTexto = (ficha) => (Array.isArray(ficha?.resenas) ? ficha.resenas : []).filter(r => String(r?.texto || "").trim().length >= 8);
 export const FECHAS_AD = { "": "Ninguna", black_friday: "Black Friday", navidad: "Navidad", madres: "Día de la Madre", padres: "Día del Padre", amor_amistad: "Amor y Amistad", regreso_clases: "Regreso a clases" };
 
 // ---------- Mezcla automática: N estructuras distintas cumpliendo las reglas ----------
@@ -104,9 +127,9 @@ export function maxConPrecio(n, conPrecio) {
   const pedido = conPrecio === "mitad" ? Math.floor(n / 2) : Number(conPrecio) || 0;
   return Math.max(0, Math.min(tope, pedido));
 }
-// hayPaquetes: la tabla de packs (E10) solo sirve si la oferta es de paquetes 1, 2, 3
-export function mezclarAds({ n = 5, conPrecio = 1, fecha = "", hayDolor = true, hayPaquetes = false, azar = Math.random } = {}) {
-  const claves = Object.keys(RECETAS_AD).filter(k => (!RECETAS_AD[k].conFecha || fecha) && (k !== "e10" || hayPaquetes));
+// hayPaquetes: la tabla de packs (E10) solo sirve si la oferta es de paquetes 1, 2, 3 · hayResenas: E22 solo con reseñas reales en la Ficha
+export function mezclarAds({ n = 5, conPrecio = 1, fecha = "", hayDolor = true, hayPaquetes = false, hayResenas = false, azar = Math.random } = {}) {
+  const claves = Object.keys(RECETAS_AD).filter(k => (!RECETAS_AD[k].conFecha || fecha) && (k !== "e10" || hayPaquetes) && (!RECETAS_AD[k].resenas || hayResenas));
   const barajar = (arr) => arr.map(x => [azar(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
   n = Math.max(1, Math.min(n, claves.length));
   const kPrecio = maxConPrecio(n, conPrecio);

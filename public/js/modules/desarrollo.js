@@ -7,7 +7,7 @@ import { state } from "../state.js";
 import { registrarRuta } from "./navegacion.js";
 import { escapeHTML } from "../core/utils.js";
 import { SECCIONES, FORMATOS, tiposDe, varianteDe, elegirVariante, formatoImagen, claveDe, ETAPAS_AIDA, etapaDe } from "../core/plantilla.js";
-import { ESTRUCTURAS_AD, FORMATOS_AD, ENFOQUES_COPY, MAX_ADS, largoTiktok, corchetes, RECETAS_AD, TAGS_AD, FECHAS_AD, mezclarAds, conPrecioAsignado, maxConPrecio, precioObligatorio, precioPosible } from "../core/anuncios.js";
+import { ESTRUCTURAS_AD, FORMATOS_AD, ENFOQUES_COPY, MAX_ADS, largoTiktok, corchetes, RECETAS_AD, TAGS_AD, FECHAS_AD, mezclarAds, conPrecioAsignado, maxConPrecio, precioObligatorio, precioPosible, resenasConTexto } from "../core/anuncios.js";
 import { dibujar } from "./plantilla.js";
 import { construirLanding, numerarCapas } from "../core/landing-html.js";
 import { VERSION_SECCION } from "../core/seccion-shopify.js";
@@ -2125,7 +2125,7 @@ function pasoAds() {
     </div>
     <div class="est-ad-grid est-ad-grid-18">
       ${Object.entries(RECETAS_AD).map(([k, e]) => `
-        <button class="est-ad-op ${adSel.has(k) ? "sel" : ""} ${(e.conFecha && !adFecha) || (k === "e10" && !adHayPaquetes()) ? "apagado" : ""}" title="${esc(e.desc)}" onclick="estAdSel('${k}')">
+        <button class="est-ad-op ${adSel.has(k) ? "sel" : ""} ${(e.conFecha && !adFecha) || (k === "e10" && !adHayPaquetes()) || (e.resenas && !adHayResenas()) ? "apagado" : ""}" title="${esc(e.desc)}" onclick="estAdSel('${k}')">
           <span class="est-ad-mini-img"><img src="/api/anuncios/referencia/${k}" alt="" loading="lazy" onerror="this.replaceWith(document.createRange().createContextualFragment(this.dataset.dib))" data-dib="${esc(dibujar(e.dibujo, acento, "est-ad-dib"))}"></span>
           <span><b>${e.cod}</b> ${esc(e.nombre)}</span>
           <span class="est-ad-tags">${TAGS_AD(e).map(t => `<em>${t}</em>`).join("")}${adSel.has(k) && plan[k] ? `<em class="precio">$ en este</em>` : ""}</span>
@@ -2204,8 +2204,10 @@ function tarjetaAd(a, i, acento) {
 }
 
 const adHayPaquetes = () => (proyecto?.ficha?.oferta?.tipo === "paquetes" && (proyecto.ficha.oferta.paquetes || []).length > 1) || /\d\s*unidades?/i.test(String(proyecto?.ficha?.paquetes || ""));
+const adHayResenas = () => resenasConTexto(proyecto?.ficha).length > 0;
 window.estAdSel = (k) => {
   const e = RECETAS_AD[k];
+  if (e?.resenas && !adHayResenas() && !adSel.has(k)) return avisar("Para este anuncio necesitas reseñas reales con texto en la Ficha", "error");
   if (k === "e10" && !adHayPaquetes() && !adSel.has(k)) return avisar("La tabla de packs necesita paquetes de 1, 2 y 3 unidades en la Ficha (con 2x1 usa E9)", "error");
   if (e?.conFecha && !adFecha && !adSel.has(k)) return avisar("Elige primero una fecha especial (Black Friday, Navidad…)", "error");
   if (adSel.has(k)) adSel.delete(k);
@@ -2219,7 +2221,7 @@ window.estAdConPrecio = (k) => { adConPrecio = k; adPreciosMezcla = null; render
 window.estAdFecha = (v) => { adFecha = FECHAS_AD[v] !== undefined ? v : ""; if (!adFecha) adSel.delete("e12"); renderPaso(); };
 window.estAdFormato = (f) => { adFormato = FORMATOS_AD[f] ? f : "4:5"; renderPaso(); };
 window.estAdMezcla = () => {
-  const mezcla = mezclarAds({ n: adCuantos, conPrecio: adConPrecio, fecha: adFecha, hayDolor: !!(avatarActual()?.problema || avatarActual()?.palabras), hayPaquetes: adHayPaquetes() });
+  const mezcla = mezclarAds({ n: adCuantos, conPrecio: adConPrecio, fecha: adFecha, hayDolor: !!(avatarActual()?.problema || avatarActual()?.palabras), hayPaquetes: adHayPaquetes(), hayResenas: adHayResenas() });
   adSel = new Set(mezcla.map(x => x.estructura));
   adPreciosMezcla = Object.fromEntries(mezcla.map(x => [x.estructura, x.precio]));
   renderPaso();

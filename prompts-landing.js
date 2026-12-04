@@ -1493,17 +1493,40 @@ function categoriaProducto(p) {
 }
 const BARRA_AD = new Set(["e4", "e9", "e12", "e15"]);
 // Marcas que salen en los anuncios de referencia: nunca se copian
-export const MARCAS_REF = ["forge", "kiper", "funddaishu", "velez", "vélez", "nike", "adidas", "alpinestars", "nubly", "menta", "linfovit", "microingredients", "urakn", "yesnap", "rakuten", "kendlee", "campus", "luxury"];
+export const MARCAS_REF = ["forge", "kiper", "funddaishu", "velez", "vélez", "nike", "adidas", "alpinestars", "nubly", "menta", "linfovit", "microingredients", "urakn", "yesnap", "rakuten", "kendlee", "campus", "luxury", "goli", "ag1", "seed", "ryze", "allbirds", "bloom", "harry's", "harrys", "curology", "dewty", "nood", "spacegoods", "everyday dose", "uro", "lumi", "heights", "google", "whatsapp", "tiktok", "trustpilot"];
 const RE_MARCAS_REF = new RegExp(`\\b(${MARCAS_REF.join("|")})\\b`, "i");
+// E19: cada anuncio (y cada "Otra versión") imita una pantalla distinta
+const VERSIONES_CELULAR = [
+  "VENTANA EMERGENTE: una tarjeta blanca redondeada al centro con el titular, una foto del producto dentro y 2 botones abajo lado a lado: uno gris para decir que no y uno de color para decir que sí.",
+  "LLAMADA ENTRANTE: el titular grande arriba como si fuera el nombre de quien llama, una mano sosteniendo el producto al centro y abajo los 2 botones redondos de llamada (rojo colgar y verde contestar), cada uno con una frase corta debajo.",
+  "BÚSQUEDA: una barra de búsqueda genérica arriba (sin logo) con una duda del cliente escrita como titular, y debajo una cuadrícula de 4 o 5 fotos del producto (solo, en uso, de cerca). Sin botones."
+];
+// E22: la reseña real que va en este anuncio (rota por anuncio y por versión)
+export function resenaAd(p, ad = {}, ads = []) {
+  const rs = (Array.isArray(p?.ficha?.resenas) ? p.ficha.resenas : []).filter(r => String(r?.texto || "").trim().length >= 8);
+  if (!rs.length) return null;
+  const cortas = rs.filter(r => String(r.texto).trim().length <= 180);
+  const lista = cortas.length ? cortas : rs;
+  const i = Math.max(0, (ads || []).findIndex(a => a.id === ad.id)) + (Number(ad.paleta) || 0);
+  return lista[i % lista.length];
+}
+function bloqueResenaAd(p, ad, ads) {
+  const r = resenaAd(p, ad, ads);
+  if (!r) return "";
+  const texto = String(r.texto).replace(/["“”]/g, "'").replace(/\s+/g, " ").trim();
+  const firma = [r.nombre, r.ciudad].map(x => String(x || "").replace(/["“”]/g, "").trim()).filter(Boolean).join(", ");
+  return [`Reseña (REAL, cópiala EXACTA, letra por letra): "${texto}"`, firma ? `Firma debajo de la reseña: "— ${firma}"` : "", r.estrellas ? `Estrellas: ${r.estrellas} de 5 (dibújalas, sin número)` : "Sin estrellas"].filter(Boolean).join("\n");
+}
 // Bloque fijo: tipo de anuncio + su composición numerada (la IA no la puede cambiar)
 export function bloqueEstructuraAd(ad = {}, p = null) {
   const r = ESTRUCTURAS_AD[ad.estructura];
   if (!r) return "";
+  const version = ad.estructura === "e19" ? `\nVERSIÓN DE ESTE ANUNCIO: ${VERSIONES_CELULAR[((Number(ad.paleta) || 0) % VERSIONES_CELULAR.length + VERSIONES_CELULAR.length) % VERSIONES_CELULAR.length]}` : "";
   const pr = p?.ficha?.promesas || {};
   const barra = BARRA_AD.has(ad.estructura) ? `\nLA BARRA DE CONFIANZA lleva SOLO estos textos: "Pago contra entrega"${pr.envioGratis ? ', "Envío gratis"' : ', "Envío a todo el país"'}${pr.garantia ? `, "Garantía ${limpio(pr.garantia, 40)}"` : ""}. Nada más (ni "pago seguro" ni "atención al cliente").` : "";
   return `TIPO DE ANUNCIO: ${r.cod ? `${r.cod} · ` : ""}${r.nombre}. ${TONOS_AD[r.tono] || ""}
 ESTRUCTURA OBLIGATORIA, de arriba hacia abajo (respeta TODOS los bloques y su orden; no la conviertas en "persona + caja de precio + 3 íconos"):
-${(r.bloques || [r.desc]).map((b, i) => `${i + 1}) ${b}`).join("\n")}${barra}`;
+${(r.bloques || [r.desc]).map((b, i) => `${i + 1}) ${b}`).join("\n")}${version}${barra}`;
 }
 function bloqueProductoAd(p, ad, ads) {
   const f = p?.ficha || {};
@@ -1540,6 +1563,7 @@ export function cierreAd(texto, p, ad = {}, ads = []) {
     return /[“"][^“"”]*[A-Za-zÁÉÍÓÚÑáéíóúñ0-9][^“"”]*[”"]/.test(out) ? out : null;
   }).filter(l => l !== null).join("\n");
   base = base.split("\n").filter(l => !/^\s*-?\s*(Bot[oó]n|CTA)\s*[:(]/i.test(l)).join("\n");
+  if (ad.estructura === "e22") base = base.split("\n").filter(l => !/^\s*-?\s*(Rese[ñn]a|Comentario|Cita|Testimonio|Firma|Estrellas)\b/i.test(l)).join("\n");
   base = base.replace(/^(\s*-?\s*)Gancho(\s*:)/im, "$1Titular$2");
   base = conTitular(limpiarMontos(base, p, sec), { tipo: "ad", titular: ad.titular });
   // TEXTOS va al final del cuerpo
@@ -1549,6 +1573,12 @@ export function cierreAd(texto, p, ad = {}, ads = []) {
   const cta = ctaDe(adP);
   const lineaCta = cta ? `Botón: "${cta}" (BOTÓN DIBUJADO: rectángulo redondeado del color de acento, con sombra, letras grandes y una flecha o una mano señalando; va abajo, encima del margen, bien visible)` : "";
   let textos = typeof t === "string" ? "" : t.bloque;
+  const resena = ad.estructura === "e22" ? bloqueResenaAd(p, adP, ads) : "";
+  if (resena) {
+    if (!textos) textos = `TEXTOS (exactos):\n${resena}`;
+    else if (/\nNo escribas ningún otro texto/.test(textos)) textos = textos.replace(/\n(No escribas ningún otro texto)/, `\n${resena}\n$1`);
+    else textos = `${textos.trimEnd()}\n${resena}`;
+  }
   if (lineaCta) {
     if (!textos) textos = `TEXTOS (exactos):\n${lineaCta}`;
     else if (/\nNo escribas ningún otro texto/.test(textos)) textos = textos.replace(/\n(No escribas ningún otro texto)/, `\n${lineaCta}\n$1`);
@@ -1567,11 +1597,13 @@ export function cierreAd(texto, p, ad = {}, ads = []) {
     `el nombre o tipo del producto como titular${cat.length ? ` (${cat.map(w => `"${w}"`).join(", ")})` : ""}`,
     '"pago seguro", "compra segura", "calidad premium", "envío seguro" y cualquier sello que la Ficha no respalde',
     BARRA_AD.has(ad.estructura) ? "" : "barra de confianza o fila de íconos abajo (esta estructura no la lleva)",
-    "palabras inventadas o sin sentido"
+    "palabras inventadas o sin sentido",
+    ["e19", "e20", "e22"].includes(ad.estructura) ? "logos o nombres de apps y redes (WhatsApp, Facebook, Google, TikTok…), fotos de perfil y nombres de personas que no estén en los TEXTOS" : "",
+    ad.estructura === "e22" ? "cualquier otra reseña, comentario o testimonio distinto al de los TEXTOS" : ""
   ].filter(Boolean);
   return [
     LINEA_SOLO_TEXTOS,
-    bloqueEstructuraAd(ad, p) + (conFecha ? `\nFECHA DE ESTE ANUNCIO: "${FECHAS_TXT[ad.fecha] || ad.fecha}" (va en el titular).` : ""),
+    bloqueEstructuraAd(adP, p) + (conFecha ? `\nFECHA DE ESTE ANUNCIO: "${FECHAS_TXT[ad.fecha] || ad.fecha}" (va en el titular).` : ""),
     estiloAd(p, adP),
     repartoAd(p, ad, ads),
     bloqueProductoAd(p, ad, ads),
@@ -1598,6 +1630,7 @@ ${repartoAd(p, ad, ads)}
 ${tit ? `TITULAR YA ELEGIDO (úsalo EXACTO): "${tit.l1}"${tit.l2 ? ` / "${tit.l2}"` : ""}` : "El titular es de beneficio, emoción, identidad o situación; nunca el nombre del producto ni del estilo."}
 ${ad.precio ? "Este anuncio LLEVA precio: deja su espacio según la estructura, pero NO escribas números ni porcentajes (los pega CoDropX)." : "Este anuncio NO lleva precio, ni porcentajes, ni 2x1, ni sellos de oferta."}
 ${ad.nota ? `Nota del dueño: ${limpio(ad.nota, 300)}` : ""}
+${ad.estructura === "e22" ? "La RESEÑA, la firma y las estrellas las pega CoDropX (son reales): NO escribas ninguna reseña ni nombre; solo describe la tarjeta y el titular." : ""}${ad.estructura === "e20" ? "Las respuestas de la tienda solo con datos reales de la Ficha (pago contra entrega, envío, garantía); nada de elogios de clientes." : ""}
 
 TAREA: describe cómo se ve CADA bloque de la estructura para ESTE producto y escribe sus textos. Formato EXACTO (texto plano, sin markdown):
 
@@ -1610,6 +1643,13 @@ Titular: "[LÍNEA 1]" (color) / "[LÍNEA 2]" (color)
 
 Reglas: el producto grande y sin tapar; sin cifras inventadas (clientes, estrellas, vendidos), sin urgencia falsa, sin promesas de salud ni de resultados, sin marcas ajenas; solo promesas que dice la Ficha. Español de ${(PAISES[p.pais] || PAISES.CO).nombre}.`;
 }
+const TIT_AD = {
+  e19: " Titular: el texto de la pantalla (el aviso, quién llama o lo que busca el cliente).",
+  e20: " Titular: la duda del cliente en el chat (ej. '¿SE PAGA / AL RECIBIR?').",
+  e21: " Titular tipo '3 RAZONES PARA / …' o '4 RAZONES POR / LAS QUE…'.",
+  e22: " Titular corto que presenta la reseña (ej. 'ASÍ NOS / ESCRIBIÓ'); NUNCA inventes la reseña.",
+  e23: " Titular: frase en primera persona tipo subtítulo de video casero."
+};
 // Titulares para una tanda de anuncios: 3 por anuncio, distintos entre sí
 export function promptTitularesAds(p, ads = []) {
   const avatar = (p.avatares || [])[0];
@@ -1619,7 +1659,7 @@ export function promptTitularesAds(p, ads = []) {
 ${avatar ? bloqueAvatar(avatar, "AVATAR AL QUE LE HABLAN") : ""}
 
 TAREA: Propón 3 TITULARES para cada anuncio de esta tanda (2 líneas cada uno, máximo 4 palabras por línea, en MAYÚSCULAS):
-${ads.map(a => { const r = ESTRUCTURAS_AD[a.estructura] || {}; return `- id "${a.id}" · ${r.cod || ""} ${r.nombre || a.estructura}: ${r.desc || ""}${a.estructura === "e12" && a.fecha ? ` Fecha: ${FECHAS_TXT[a.fecha] || a.fecha}.` : ""}${a.estructura === "e8" ? " Titular tipo 'Compara…'." : ""}${a.estructura === "e14" ? " Titular: una pregunta o situación cotidiana del cliente." : ""}`; }).join("\n")}
+${ads.map(a => { const r = ESTRUCTURAS_AD[a.estructura] || {}; return `- id "${a.id}" · ${r.cod || ""} ${r.nombre || a.estructura}: ${r.desc || ""}${a.estructura === "e12" && a.fecha ? ` Fecha: ${FECHAS_TXT[a.fecha] || a.fecha}.` : ""}${a.estructura === "e8" ? " Titular tipo 'Compara…'." : ""}${a.estructura === "e14" ? " Titular: una pregunta o situación cotidiana del cliente." : ""}${TIT_AD[a.estructura] || ""}`; }).join("\n")}
 
 REGLAS:
 - Son GANCHOS QUE PARAN EL SCROLL: en 1 segundo la persona tiene que sentir "eso es conmigo" o "¿cómo así?". Usa ángulos distintos en cada uno: curiosidad ("Nadie te dice esto de…"), contraste ("Parece cartera, es morral"), situación concreta del día a día ("El bus a las 6 pm…"), identidad ("Para la que lleva todo encima"), reto o mito ("Deja de cargar…"), pregunta directa a la situación (no a la persona).
