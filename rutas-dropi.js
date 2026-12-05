@@ -6,6 +6,7 @@
 // Nunca se guardan datos de clientes (nombre, teléfono, documento, dirección).
 // =============================================
 import mongoose from "mongoose";
+import crypto from "crypto";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { SSEClientTransport } from "@modelcontextprotocol/sdk/client/sse.js";
@@ -16,13 +17,55 @@ const pais = (p) => (PAISES.includes(p) ? p : "CO");
 const conexionSchema = new mongoose.Schema({
   owner: { type: mongoose.Schema.Types.ObjectId, ref: "Usuario", index: true },
   pais: { type: String, enum: PAISES, default: "CO" },
-  url: { type: String, required: true },        // trae la clave: nunca se devuelve completa
+  url: { type: String, required: true },        // dirección del MCP de Dropi (si trae clave, nunca se devuelve completa)
+  acceso: String, refresco: String, expira: Date, // sesión de Dropi (OAuth): nunca se devuelven
+  pendiente: { type: mongoose.Schema.Types.Mixed, default: null },
+  clientId: String,   // { estado, verificador, redirect, clientId, creado } mientras inicias sesión
   auto: { type: Boolean, default: true },        // actualizar solo cada mañana
   ultima: Date, resultado: String, error: String,
   creado: { type: Date, default: Date.now }
 });
 conexionSchema.index({ owner: 1, pais: 1 }, { unique: true });
 export const DropiConexion = mongoose.model("DropiConexion", conexionSchema);
+// CoDropX registrado como app en Dropi (uno por dirección de regreso)
+const appSchema = new mongoose.Schema({ redirect: { type: String, unique: true }, clientId: String, creado: { type: Date, default: Date.now } });
+const DropiApp = mongoose.model("DropiApp", appSchema);
+
+// ---------- Iniciar sesión con Dropi (OAuth con PKCE, como lo hace Claude) ----------
+export const DROPI_MCP = "https://mcp.dropi.co/mcp";
+const DROPI_AUTH = "https://mcp.dropi.co";
+const b64url = (buf) => Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function clienteDropi(redirect) {
+  const ya = await DropiApp.findOne({ redirect }).lean();
+  if (ya?.clientId) return ya.clientId;
+  const r = await fetch(`${DROPI_AUTH}/oauth/register`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ client_name: "CoDropX", redirect_uris: [redirect], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.client_id) throw new Error(`Dropi no dejó registrar a CoDropX (${r.status})`);
+  await DropiApp.updateOne({ redirect }, { $set: { clientId: j.client_id } }, { upsert: true });
+  return j.client_id;
+}
+async function pedirToken(params) {
+  const r = await fetch(`${DROPI_AUTH}/oauth/token`, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" }, body: new URLSearchParams(params) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || !j.access_token) throw Object.assign(new Error(`Dropi no dio acceso (${j.error_description || j.error || r.status})`), { sesion: true });
+  return j;
+}
+const guardarTokens = (j, viejoRefresco) => ({ acceso: j.access_token, refresco: j.refresh_token || viejoRefresco || "", expira: new Date(Date.now() + (Number(j.expires_in) || 3600) * 1000) });
+// Token vigente (lo renueva si está por vencer)
+async function tokenVigente(con, forzar = false) {
+  if (!con.refresco && !con.acceso) return null;
+  if (!forzar && con.acceso && con.expira && new Date(con.expira).getTime() - Date.now() > 120e3) return con.acceso;
+  if (!con.refresco) throw Object.assign(new Error("La sesión de Dropi se venció"), { sesion: true });
+  const app = await DropiApp.findOne({}).sort({ creado: 1 }).lean();
+  const j = await pedirToken({ grant_type: "refresh_token", refresh_token: con.refresco, client_id: con.clientId || app?.clientId || "" });
+  const t = guardarTokens(j, con.refresco);
+  await DropiConexion.updateOne({ _id: con._id }, { $set: t });
+  Object.assign(con, t);
+  return t.acceso;
+}
 
 const MAX_DETALLES = 250;      // pedidos nuevos por actualización (cada uno pide su detalle a Dropi)
 const DIAS = 60;
@@ -76,10 +119,11 @@ function itemsDe(r, nombre = "items") {
 export function urlValida(u) {
   try { const x = new URL(String(u || "").trim()); return x.protocol === "https:" ? x.toString() : null; } catch { return null; }
 }
-async function conectar(url) {
+async function conectar(url, token = null) {
   const intentar = async (Transporte) => {
     const c = new Client({ name: "codropx", version: "1.0.0" });
-    await c.connect(new Transporte(new URL(url)));
+    const opciones = token ? { requestInit: { headers: { Authorization: `Bearer ${token}` } } } : undefined;
+    await c.connect(new Transporte(new URL(url), opciones));
     return c;
   };
   try { return await intentar(StreamableHTTPClientTransport); }
@@ -100,8 +144,17 @@ const llamar = async (c, name, args) => {
   return r;
 };
 
-export async function probarConexion(url) {
-  const c = await conectar(url);
+// Conecta con la sesión de Dropi (y si Dropi dice que venció, la renueva una vez)
+async function conectarCon(con) {
+  const token = await tokenVigente(con);
+  try { return await conectar(con.url, token); }
+  catch (e) {
+    if (token && /401|unauthori/i.test(String(e?.message))) return conectar(con.url, await tokenVigente(con, true));
+    throw e;
+  }
+}
+export async function probarConexion(url, con = null) {
+  const c = con ? await conectarCon(con) : await conectar(url);
   try {
     const { tools } = await c.listTools();
     const nombres = (tools || []).map(t => t.name);
@@ -115,8 +168,9 @@ const restar = (f, d) => new Date(new Date(`${f}T12:00:00Z`).getTime() - d * 864
 const num = (v) => { const n = Number(String(v ?? "").replace(/[^\d.-]/g, "")); return Number.isFinite(n) ? n : 0; };
 
 // ---------- Actualizar ----------
-export async function sincronizar(owner, p, url, { dias = DIAS } = {}) {
-  const c = await conectar(url);
+export async function sincronizar(con, { dias = DIAS } = {}) {
+  const owner = con.owner, p = con.pais;
+  const c = await conectarCon(con);
   try {
     const hasta = hoy(), desde = restar(hasta, Math.min(88, dias));
     // 1) Pedidos del periodo (de a 100)
@@ -212,17 +266,17 @@ async function correr(con) {
   if (corriendo.has(clave)) throw Object.assign(new Error("Ya se está actualizando, espera un momento"), { status: 409 });
   corriendo.add(clave);
   try {
-    const r = await sincronizar(con.owner, con.pais, con.url);
+    const r = await sincronizar(con);
     const resultado = `${r.revisados} pedidos revisados · ${r.nuevos} nuevos · ${r.actualizados} con estado nuevo${r.faltan ? ` · faltan ${r.faltan} (dale otra vez)` : ""}`;
     await DropiConexion.updateOne({ _id: con._id }, { $set: { ultima: new Date(), resultado, error: "" } });
     return { ...r, resultado };
   } catch (e) {
-    const error = e.status ? e.message : errorAmable(e);
+    const error = e.status ? e.message : e.sesion ? "La sesión de Dropi se venció: dale «Iniciar sesión con Dropi» otra vez." : errorAmable(e);
     await DropiConexion.updateOne({ _id: con._id }, { $set: { error, ultima: new Date() } });
     throw Object.assign(new Error(error), { status: e.status || 502 });
   } finally { corriendo.delete(clave); }
 }
-const vista = (c) => (c ? { pais: c.pais, conectado: true, final: c.url.replace(/\/+$/, "").slice(-4), host: (() => { try { return new URL(c.url).host; } catch { return ""; } })(), auto: c.auto, ultima: c.ultima || null, resultado: c.resultado || "", error: c.error || "" } : null);
+const vista = (c) => (c && (c.acceso || c.refresco || !c.pendiente) ? { pais: c.pais, conectado: true, sesion: !!(c.acceso || c.refresco), final: c.url.replace(/\/+$/, "").slice(-4), host: (() => { try { return new URL(c.url).host; } catch { return ""; } })(), auto: c.auto, ultima: c.ultima || null, resultado: c.resultado || "", error: c.error || "" } : null);
 
 export function registrarRutasDropi(app) {
   app.use("/api/dropi", (req, res, next) => (req.porClave ? res.status(403).json({ error: "Dropi solo se conecta desde CoDropX" }) : next()));
@@ -242,6 +296,39 @@ export function registrarRutasDropi(app) {
     res.json(vista(c));
   });
 
+  // 1) Te manda a la página de Dropi para que inicies sesión y le des permiso a CoDropX
+  app.post("/api/dropi/:pais/iniciar", async (req, res) => {
+    try {
+      const p = pais(req.params.pais);
+      const redirect = `${process.env.PUBLIC_URL || `https://${req.get("host")}`}`.replace(/\/+$/, "") + "/dropi/callback";
+      const clientId = await clienteDropi(redirect);
+      const verificador = b64url(crypto.randomBytes(32));
+      const estado = b64url(crypto.randomBytes(24));
+      const reto = b64url(crypto.createHash("sha256").update(verificador).digest());
+      await DropiConexion.findOneAndUpdate({ owner: req.user.uid, pais: p },
+        { $set: { pendiente: { estado, verificador, redirect, clientId, creado: new Date() } }, $setOnInsert: { owner: req.user.uid, pais: p, url: DROPI_MCP } }, { upsert: true });
+      const u = new URL(`${DROPI_AUTH}/login/authorize`);
+      Object.entries({ response_type: "code", client_id: clientId, redirect_uri: redirect, state: estado, code_challenge: reto, code_challenge_method: "S256", resource: DROPI_MCP }).forEach(([k, v]) => u.searchParams.set(k, v));
+      res.json({ url: u.toString() });
+    } catch (e) { console.error("Dropi iniciar:", e.message); res.status(502).json({ error: e.message || "No se pudo abrir Dropi" }); }
+  });
+
+  // 2) Dropi te devuelve aquí con el código: se cambia por la sesión y vuelves a Integraciones
+  app.get("/dropi/callback", async (req, res) => {
+    const volver = (r) => res.redirect(`/?dropi=${encodeURIComponent(r)}#integraciones`);
+    try {
+      const estado = String(req.query.state || "");
+      if (req.query.error) return volver(`error:${String(req.query.error_description || req.query.error).slice(0, 120)}`);
+      if (!estado || !req.query.code) return volver("error:Dropi no devolvió el permiso");
+      const con = await DropiConexion.findOne({ "pendiente.estado": estado });
+      if (!con || Date.now() - new Date(con.pendiente.creado).getTime() > 15 * 60e3) return volver("error:El permiso se venció, inténtalo otra vez");
+      const { verificador, redirect, clientId } = con.pendiente;
+      const j = await pedirToken({ grant_type: "authorization_code", code: String(req.query.code), redirect_uri: redirect, client_id: clientId, code_verifier: verificador });
+      await DropiConexion.updateOne({ _id: con._id }, { $set: { ...guardarTokens(j), clientId, url: DROPI_MCP, pendiente: null, error: "" } });
+      volver(`ok:${con.pais}`);
+    } catch (e) { console.error("Dropi callback:", e.message); volver(`error:${e.message.slice(0, 120)}`); }
+  });
+
   app.put("/api/dropi/:pais", async (req, res) => {
     const c = await DropiConexion.findOneAndUpdate({ owner: req.user.uid, pais: pais(req.params.pais) }, { $set: { auto: !!req.body?.auto } }, { new: true }).lean();
     if (!c) return res.status(404).json({ error: "Dropi no está conectado" });
@@ -256,7 +343,7 @@ export function registrarRutasDropi(app) {
   app.post("/api/dropi/:pais/probar", async (req, res) => {
     const c = await DropiConexion.findOne({ owner: req.user.uid, pais: pais(req.params.pais) }).lean();
     if (!c) return res.status(404).json({ error: "Dropi no está conectado" });
-    try { res.json(await probarConexion(c.url)); }
+    try { res.json(await probarConexion(c.url, c)); }
     catch (e) { res.status(400).json({ error: /no es el MCP/.test(e.message) ? e.message : errorAmable(e) }); }
   });
 

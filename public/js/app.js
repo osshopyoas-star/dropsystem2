@@ -28,7 +28,12 @@ window.addEventListener("DOMContentLoaded", () => {
   renderSidebar();
   // Al volver de conectar Meta, abrir Integraciones con el resultado
   const meta = new URLSearchParams(location.search).get("meta");
-  if (meta) {
+  const dropiVuelta = new URLSearchParams(location.search).get("dropi");
+  if (dropiVuelta) {
+    history.replaceState(null, "", location.pathname + "#integraciones");
+    window.__dropiResultado = dropiVuelta;
+    goTo("integraciones");
+  } else if (meta) {
     history.replaceState(null, "", location.pathname);
     window.__metaResultado = meta;
     goTo("integraciones");

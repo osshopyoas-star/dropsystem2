@@ -100,12 +100,12 @@ function tarjetaDropi() {
     const c = dropi[p];
     if (!c) return `<div class="in-dropi-fila">
       <b>${BANDERA[p]}</b>
-      <div class="in-dropi-form"><input type="password" id="inDropiUrl-${p}" placeholder="Pega aquí la dirección del MCP de Dropi (https://…)" autocomplete="off" data-lpignore="true" data-1p-ignore>
-      <button class="in-btn primary" id="inDropiCon-${p}" onclick="inDropiConectar('${p}')"><i data-lucide="plug"></i> Conectar</button></div>
+      <div class="in-dropi-form"><button class="in-btn primary" id="inDropiCon-${p}" onclick="inDropiConectar('${p}')"><i data-lucide="log-in"></i> Iniciar sesión con Dropi</button>
+      <span class="in-hint">Te lleva a Dropi: entras con tu usuario, le das permitir y vuelves aquí.</span></div>
     </div>`;
     return `<div class="in-dropi-fila">
-      <b>${BANDERA[p]}</b> <span class="in-ok">● Conectado</span> <small class="in-hint">${esc(c.host)} · termina en …${esc(c.final)}</small>
-      ${c.error ? `<p class="in-error">${esc(c.error)}</p>` : c.resultado ? `<p class="in-hint">Última actualización ${fechaCorta(c.ultima)}: ${esc(c.resultado)}</p>` : ""}
+      <b>${BANDERA[p]}</b> <span class="in-ok">● Conectado</span> <small class="in-hint">${c.sesion ? "con tu sesión de Dropi" : `${esc(c.host)} · termina en …${esc(c.final)}`}</small>
+      ${c.error ? `<p class="in-error">${esc(c.error)}${/sesi[oó]n/i.test(c.error) ? ` <button class="in-link" onclick="inDropiConectar('${p}')">Iniciar sesión otra vez</button>` : ""}</p>` : c.resultado ? `<p class="in-hint">Última actualización ${fechaCorta(c.ultima)}: ${esc(c.resultado)}</p>` : ""}
       <div class="in-mcp-acc">
         <label class="in-hint"><input type="checkbox" ${c.auto ? "checked" : ""} onchange="inDropiAuto('${p}', this.checked)"> Actualizar solo cada mañana (6 a. m.)</label>
         <button class="in-btn" id="inDropiProbar-${p}" onclick="inDropiProbar('${p}')"><i data-lucide="activity"></i> Probar conexión</button>
@@ -120,15 +120,12 @@ function tarjetaDropi() {
       <div><small>DROPI</small><p>Trae solo tus pedidos nuevos y el estado de cada uno a Finanzas, sin subir el Excel cada día. Dropi no da costos por aquí: se estiman con tu último Excel del producto y se corrigen cuando subes el Excel (por ejemplo, una vez por semana).</p></div>
     </div>
     ${fila("CO")}${fila("EC")}
-    <p class="in-hint">La dirección trae tu clave: CoDropX la guarda y no la vuelve a mostrar. No se guardan nombres, teléfonos ni direcciones de tus clientes.</p>
+    <p class="in-hint">CoDropX solo lee tus pedidos (no crea ni cambia nada en Dropi). No se guardan nombres, teléfonos ni direcciones de tus clientes.</p>
   </section>`;
 }
-window.inDropiConectar = (p) => conCarga(`inDropiCon-${p}`, "Probando...", async () => {
-  const url = $(`inDropiUrl-${p}`)?.value.trim();
-  if (!url) throw new Error("Pega la dirección del MCP de Dropi");
-  dropi[p] = await api("POST", "/api/dropi", { pais: p, url });
-  avisar("Dropi conectado ✓. Dale «Actualizar ahora» para traer tus pedidos.");
-  render();
+window.inDropiConectar = (p) => conCarga(`inDropiCon-${p}`, "Abriendo Dropi...", async () => {
+  const { url } = await api("POST", `/api/dropi/${p}/iniciar`);
+  location.href = url;
 });
 window.inDropiProbar = (p) => conCarga(`inDropiProbar-${p}`, "Probando...", async () => {
   await api("POST", `/api/dropi/${p}/probar`);
@@ -397,6 +394,14 @@ async function cargar() {
   elegidas = new Set(meta.elegidas || []);
 }
 
+function avisoVueltaDropi() {
+  const r = window.__dropiResultado;
+  if (!r) return;
+  window.__dropiResultado = null;
+  if (r.startsWith("ok")) avisar("Dropi conectado ✓. Dale «Actualizar ahora» para traer tus pedidos.");
+  else avisar(`Dropi: ${r.replace(/^error:/, "")}`, "error");
+}
+
 window.inMarcar = (id, v) => {
   if (v) elegidas.add(id); else elegidas.delete(id);
   const b = $("inBtnGuardar");
@@ -444,6 +449,7 @@ registrarRuta("integraciones", async (view) => {
     await cargar();
     gasto = null;
     render();
+    avisoVueltaDropi();
     const r = window.__metaResultado;
     if (r) {
       window.__metaResultado = null;
