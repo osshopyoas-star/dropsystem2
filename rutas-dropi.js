@@ -106,13 +106,45 @@ export function leerTabla(texto, nombre = "items") {
   }
   return [];
 }
+// Formato lista: "items[N]:" y debajo "- campo: valor" (un pedido por guion)
+const valorDe = (v) => {
+  v = String(v ?? "").trim();
+  if (/^".*"$/.test(v)) { try { return JSON.parse(v); } catch { return v.slice(1, -1); } }
+  return v;
+};
+export function leerLista(texto, nombre = "items") {
+  const lineas = String(texto || "").split(/\r?\n/);
+  const re = new RegExp(`^(\\s*)${nombre}\\[(\\d+)\\]:\\s*$`);
+  for (let i = 0; i < lineas.length; i++) {
+    const m = lineas[i].match(re);
+    if (!m) continue;
+    const base = m[1].length, out = [];
+    let cur = null, nivel = -1;
+    for (let j = i + 1; j < lineas.length; j++) {
+      const l = lineas[j];
+      if (!l.trim()) continue;
+      const sangria = l.search(/\S/);
+      if (sangria <= base) break;
+      const g = l.match(/^(\s*)-\s+(.*)$/);
+      let resto;
+      if (g && (nivel < 0 || g[1].length <= nivel)) { cur = {}; out.push(cur); nivel = g[1].length; resto = g[2]; }
+      else if (cur && sangria === nivel + 2) resto = l.trim();
+      else continue;              // datos anidados (cliente, etc.): no se usan
+      const kv = resto.match(/^([A-Za-z0-9_]+):\s*(.*)$/);
+      if (kv && kv[2] !== "") cur[kv[1]] = valorDe(kv[2]);
+    }
+    return out;
+  }
+  return [];
+}
 const textoDe = (r) => (r?.content || []).filter(c => c.type === "text").map(c => c.text).join("\n");
 function itemsDe(r, nombre = "items") {
   const s = r?.structuredContent;
   if (s && Array.isArray(s[nombre])) return s[nombre];
   const t = textoDe(r);
   try { const j = JSON.parse(t); if (Array.isArray(j?.[nombre])) return j[nombre]; } catch {}
-  return leerTabla(t, nombre);
+  const tabla = leerTabla(t, nombre);
+  return tabla.length ? tabla : leerLista(t, nombre);
 }
 
 // ---------- Conexión ----------
