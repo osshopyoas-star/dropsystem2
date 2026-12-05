@@ -178,6 +178,14 @@ export async function sincronizar(con, { dias = DIAS } = {}) {
     for (let start = 0; start < 5000; start += 100) {
       const r = await llamar(c, "list_orders", { from: desde, until: hasta, start, result_number: 100 });
       const items = itemsDe(r);
+      // Si Dropi no da nada, se guarda qué respondió (solo encabezados, sin datos de clientes) para saber por qué
+      if (start === 0 && !items.length) {
+        const sc = r?.structuredContent ? `datos: ${Object.keys(r.structuredContent).join(",")} · ` : "";
+        const txt = textoDe(r).split(/\r?\n/).filter(l => l.trim() && !/^\s/.test(l)).join(" | ");
+        console.log("Dropi list_orders vacío:", sc, txt.slice(0, 400));
+        if (!/\[0\]|count:\s*0/.test(txt)) throw Object.assign(new Error(`Dropi respondió algo que CoDropX no entendió: ${sc}${txt.slice(0, 200) || "(vacío)"}`), { status: 502 });
+        throw Object.assign(new Error(`Dropi dice que no hay pedidos del ${desde} al ${hasta} en la cuenta con la que iniciaste sesión. Si tienes varias cuentas de Dropi, desconecta e inicia sesión con la que tiene los pedidos. (Dropi: ${txt.slice(0, 160)})`), { status: 404 });
+      }
       pedidos.push(...items);
       if (items.length < 100) break;
     }
