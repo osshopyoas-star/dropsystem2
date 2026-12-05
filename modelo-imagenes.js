@@ -22,6 +22,9 @@ const imagenSchema = new mongoose.Schema({
   creado: { type: Date, default: Date.now }
 });
 
+// Para listar las de un avatar en orden sin ordenar en memoria (con muchos anuncios generados se pasaba del límite de MongoDB)
+imagenSchema.index({ owner: 1, proyecto: 1, rama: 1, creado: 1 });
+
 export const ImagenLanding = mongoose.model("ImagenLanding", imagenSchema);
 
 export const MAX_IMAGEN_BYTES = 3 * 1024 * 1024;

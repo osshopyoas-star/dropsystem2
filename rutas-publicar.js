@@ -218,7 +218,8 @@ export function registrarRutasPublicar(app, { cargar, cargarRama, guardarRama, a
 
       const secciones = x.r.secciones || [];
       const ids = new Set(secciones.map(s => s.id));
-      const todas = await ImagenLanding.find({ owner: req.user.uid, proyecto: x.p._id, rama: x.av }).sort({ creado: 1 });
+      // Sin los bytes: los anuncios y sus versiones también viven aquí y juntos pesan demasiado (las que se suben se leen una por una)
+      const todas = await ImagenLanding.find({ owner: req.user.uid, proyecto: x.p._id, rama: x.av }).select("-datos -revision").sort({ creado: 1 }).lean();
       const imgs = todas.filter(i => !i.capa && ids.has(i.seccion));
       const capasRama = x.r.capas || [];
       const idsCapas = new Set(capasRama.map(c => c.imagenId).filter(Boolean));
@@ -241,7 +242,10 @@ export function registrarRutasPublicar(app, { cargar, cargarRama, guardarRama, a
         while (k < pendientes.length) {
           const i = pendientes[k++];
           const s = secciones.find(z => z.id === i.seccion);
-          const subida = await subirImagen(t, { datos: i.datos, tipo: i.tipo, nombre: `${titulo} ${i.capa ? "GIF" : i.media ? "foto" : (s?.titulo || "")}` });
+          const con = await ImagenLanding.findById(i._id).select("datos").lean();
+          const datos = con?.datos?.buffer ? Buffer.from(con.datos.buffer) : con?.datos;
+          if (!datos?.length) throw new ErrorShopify(`Una imagen de "${s?.titulo || "la landing"}" está dañada: bórrala y súbela de nuevo`, 400);
+          const subida = await subirImagen(t, { datos, tipo: i.tipo, nombre: `${titulo} ${i.capa ? "GIF" : i.media ? "foto" : (s?.titulo || "")}` });
           urls.set(String(i._id), subida);
           await ImagenLanding.updateOne({ _id: i._id }, { $set: { [`subidas.${tid}`]: subida } });
         }
@@ -318,7 +322,7 @@ export function registrarRutasPublicar(app, { cargar, cargarRama, guardarRama, a
     } catch (err) {
       if (err instanceof ErrorShopify) return res.status(err.status).json({ error: err.message });
       console.error("Error publicando:", err);
-      res.status(500).json({ error: "No se pudo publicar en Shopify" });
+      res.status(500).json({ error: `No se pudo publicar en Shopify (${String(err?.message || "error interno").slice(0, 140)})` });
     } finally {
       if (llave) publicando.delete(llave);
     }
