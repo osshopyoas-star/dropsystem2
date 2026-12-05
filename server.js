@@ -35,6 +35,7 @@ import { registrarRutasEjemplos } from "./rutas-ejemplos.js";
 import { registrarRutasAnunciosRapidos } from "./rutas-anuncios-rapidos.js";
 import { authPorClave, registrarRutasClavesMCP, registrarMCP } from "./rutas-mcp.js";
 import { registrarRutasBoveda } from "./rutas-boveda.js";
+import { registrarRutasDropi } from "./rutas-dropi.js";
 import { Proyecto } from "./rutas-proyectos.js";
 
 // =============================================
@@ -513,6 +514,7 @@ registrarRutasEjemplos(app, { llamarIA, limiter: iaLimiter, Proyecto });
 registrarRutasAnunciosRapidos(app, { llamarIA, limiter: iaLimiter });
 registrarRutasClavesMCP(app);
 registrarRutasBoveda(app);
+registrarRutasDropi(app);
 registrarRutasMeta(app);
 registrarRutasFinanzas(app, { llamarIA, iaLimiter });
 registrarRutasAvisos(app, { Producto });

@@ -24,6 +24,7 @@ const lineaSchema = new mongoose.Schema({
   total: Number, ganancia: { type: Number, default: null }, flete: Number, costoDevolucion: Number, comision: Number, proveedor: Number,
   sku: String, producto: String, variacion: String, cantidad: Number, categoria: String,
   novedad: String, novedadSolucionada: Boolean, fechaNovedad: String, horaNovedad: String, fechaSolucion: String, horaSolucion: String,
+  estimado: { type: Boolean, default: false },   // vino de Dropi conectado: costos estimados hasta que subas el Excel
   ultimoMovimiento: String, fechaUltMov: String, horaUltMov: String, tags: String, fechaGuia: String, fechaCancelacion: String,
   importado: { type: Date, default: Date.now }
 });
@@ -225,7 +226,7 @@ Sin rodeos, sin inventar datos que no estén en las cifras. Si la publicidad est
       const ops = lineas.map(l => ({
         updateOne: {
           filter: { owner: req.user.uid, pais: p, ordenId: l.ordenId, productoId: l.productoId, variacionId: l.variacionId },
-          update: { $set: { ...l, cuenta, importado: ahora }, $setOnInsert: { owner: req.user.uid, pais: p } },
+          update: { $set: { ...l, cuenta, importado: ahora, estimado: false }, $setOnInsert: { owner: req.user.uid, pais: p } },
           upsert: true
         }
       }));

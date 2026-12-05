@@ -86,17 +86,65 @@ function render() {
     ${tarjetaClaude()}
     ${tarjetaMeta()}
     ${tarjetaShopify()}
-    <section class="in-card in-pronto">
-      <div class="in-card-head">
-        <span class="in-logo dropi">D</span>
-        <div><small>DROPI</small><p>Trae tus órdenes para el Control Diario y tus % reales de cancelación y devolución.</p></div>
-        <span class="in-badge">Próximamente</span>
-      </div>
-    </section>
+    ${tarjetaDropi()}
 
   </div>`;
   iconos();
 }
+
+// ---------- Dropi conectado (con la dirección del MCP de Dropi) ----------
+let dropi = { CO: null, EC: null };
+const BANDERA = { CO: "🇨🇴 Colombia", EC: "🇪🇨 Ecuador" };
+function tarjetaDropi() {
+  const fila = (p) => {
+    const c = dropi[p];
+    if (!c) return `<div class="in-dropi-fila">
+      <b>${BANDERA[p]}</b>
+      <div class="in-dropi-form"><input type="password" id="inDropiUrl-${p}" placeholder="Pega aquí la dirección del MCP de Dropi (https://…)" autocomplete="off" data-lpignore="true" data-1p-ignore>
+      <button class="in-btn primary" id="inDropiCon-${p}" onclick="inDropiConectar('${p}')"><i data-lucide="plug"></i> Conectar</button></div>
+    </div>`;
+    return `<div class="in-dropi-fila">
+      <b>${BANDERA[p]}</b> <span class="in-ok">● Conectado</span> <small class="in-hint">${esc(c.host)} · termina en …${esc(c.final)}</small>
+      ${c.error ? `<p class="in-error">${esc(c.error)}</p>` : c.resultado ? `<p class="in-hint">Última actualización ${fechaCorta(c.ultima)}: ${esc(c.resultado)}</p>` : ""}
+      <div class="in-mcp-acc">
+        <label class="in-hint"><input type="checkbox" ${c.auto ? "checked" : ""} onchange="inDropiAuto('${p}', this.checked)"> Actualizar solo cada mañana (6 a. m.)</label>
+        <button class="in-btn" id="inDropiProbar-${p}" onclick="inDropiProbar('${p}')"><i data-lucide="activity"></i> Probar conexión</button>
+        <button class="in-btn" id="inDropiAct-${p}" onclick="inDropiActualizar('${p}')"><i data-lucide="refresh-cw"></i> Actualizar ahora</button>
+        <button class="in-link" onclick="inDropiQuitar('${p}')">Desconectar</button>
+      </div>
+    </div>`;
+  };
+  return `<section class="in-card">
+    <div class="in-card-head">
+      <span class="in-logo dropi">D</span>
+      <div><small>DROPI</small><p>Trae solo tus pedidos nuevos y el estado de cada uno a Finanzas, sin subir el Excel cada día. Dropi no da costos por aquí: se estiman con tu último Excel del producto y se corrigen cuando subes el Excel (por ejemplo, una vez por semana).</p></div>
+    </div>
+    ${fila("CO")}${fila("EC")}
+    <p class="in-hint">La dirección trae tu clave: CoDropX la guarda y no la vuelve a mostrar. No se guardan nombres, teléfonos ni direcciones de tus clientes.</p>
+  </section>`;
+}
+window.inDropiConectar = (p) => conCarga(`inDropiCon-${p}`, "Probando...", async () => {
+  const url = $(`inDropiUrl-${p}`)?.value.trim();
+  if (!url) throw new Error("Pega la dirección del MCP de Dropi");
+  dropi[p] = await api("POST", "/api/dropi", { pais: p, url });
+  avisar("Dropi conectado ✓. Dale «Actualizar ahora» para traer tus pedidos.");
+  render();
+});
+window.inDropiProbar = (p) => conCarga(`inDropiProbar-${p}`, "Probando...", async () => {
+  await api("POST", `/api/dropi/${p}/probar`);
+  avisar("La conexión con Dropi funciona ✓");
+});
+window.inDropiActualizar = (p) => conCarga(`inDropiAct-${p}`, "Trayendo pedidos...", async () => {
+  try { const r = await api("POST", `/api/dropi/${p}/actualizar`); avisar(`Listo: ${r.resultado}`); }
+  finally { dropi = await api("GET", "/api/dropi").catch(() => dropi); render(); }
+});
+window.inDropiAuto = async (p, v) => {
+  try { dropi[p] = await api("PUT", `/api/dropi/${p}`, { auto: v }); } catch (e) { avisar(e.message, "error"); }
+};
+window.inDropiQuitar = async (p) => {
+  if (!confirm("¿Desconectar Dropi? Los pedidos que ya trajo se quedan en Finanzas.")) return;
+  try { await api("DELETE", `/api/dropi/${p}`); dropi[p] = null; render(); } catch (e) { avisar(e.message, "error"); }
+};
 
 // ---------- Conector para Claude (MCP) ----------
 let clavesMCP = [];
@@ -344,6 +392,7 @@ async function cargar() {
   meta = m;
   shopify = sh;
   try { clavesMCP = await api("GET", "/api/mcp/claves"); } catch { clavesMCP = []; }
+  try { dropi = await api("GET", "/api/dropi"); } catch { dropi = { CO: null, EC: null }; }
   shFormAbierto = false;
   elegidas = new Set(meta.elegidas || []);
 }

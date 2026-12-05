@@ -79,6 +79,17 @@ const hace = (fecha) => {
 };
 
 // ---------- Carga de datos ----------
+window.fzDropiActualizar = async () => {
+  const b = $("fzDropiAct");
+  if (b) { b.disabled = true; b.innerHTML = `<span class="est-spin"></span> Trayendo pedidos...`; }
+  try {
+    const r = await api("POST", `/api/dropi/${st.pais}/actualizar`);
+    avisar(`Listo: ${r.resultado}`);
+    await cargar(true);
+    PAGINAS[st.pagina]($("view"));
+  } catch (e) { avisar(e.message, "error"); if (b) { b.disabled = false; b.innerHTML = `<i data-lucide="refresh-cw"></i> Actualizar desde Dropi`; iconos(); } }
+};
+
 async function cargar(forzar = false) {
   if (!forzar && st.cargadoPais === st.pais && st.config) return;
   const [config, lineas, pauta, notas] = await Promise.all([
@@ -88,6 +99,7 @@ async function cargar(forzar = false) {
     api("GET", `/api/finanzas/notas?pais=${st.pais}`).catch(() => ({}))
   ]);
   st.notas = notas || {};
+  if (!st.dropi) st.dropi = await api("GET", "/api/dropi").catch(() => ({}));
   st.config = config;
   st.lineas = lineas;
   st.meta.sync = null; st.meta.rango = null; st.meta.error = "";
@@ -182,7 +194,6 @@ function cabecera(titulo, desc, icono) {
             <option value="" ${origen ? "" : "selected"} disabled>Elige un origen...</option>
             <option value="CO" ${origen === "CO" ? "selected" : ""}>🇨🇴 Reporte Dropi (Excel) · Colombia${origen === "CO" && c.cuenta ? ` · ${esc(c.cuenta)}` : ""}</option>
             <option value="EC" ${origen === "EC" ? "selected" : ""}>🇪🇨 Reporte Dropi (Excel) · Ecuador${origen === "EC" && c.cuenta ? ` · ${esc(c.cuenta)}` : ""}</option>
-            <option value="api" disabled>🔌 Cuenta Dropi conectada · pronto</option>
           </select>
           <i data-lucide="chevron-down"></i>
         </label>
@@ -197,7 +208,9 @@ function cabecera(titulo, desc, icono) {
             <i data-lucide="upload"></i> ${c.desde ? "Actualizar Excel" : "Subir Excel de Dropi"}
             <input type="file" accept=".xlsx" hidden onchange="fzSubirExcel(this)">
           </label>
-        </div>` : ""}
+          ${st.dropi?.[st.pais] ? `<button class="fz-btn chico fz-dropi-btn" id="fzDropiAct" onclick="fzDropiActualizar()"><i data-lucide="refresh-cw"></i> Actualizar desde Dropi</button>` : ""}
+        </div>
+        ${(() => { const n = new Set(st.lineas.filter(l => l.estimado).map(l => l.ordenId)).size; return n ? `<small class="fz-cta-ayuda">${n} pedido${n === 1 ? "" : "s"} traído${n === 1 ? "" : "s"} de Dropi conectado con costos <b>estimados</b> (proveedor y flete de tu último Excel del producto). Sube el Excel para dejar los reales.</small>` : ""; })()}` : ""}
       </div>
       <div class="fz-fuente-col">
         <span class="fz-fuente-tit"><span class="fz-meta-logo">∞</span> CUENTAS PUBLICITARIAS <small>de aquí sale el gasto de Meta</small></span>
@@ -210,7 +223,7 @@ function cabecera(titulo, desc, icono) {
       <summary>¿Qué Excel subo?</summary>
       <p>En Dropi → <b>Mis pedidos</b> → descarga el reporte <b>"órdenes con productos"</b> del rango que quieras (por ejemplo el mes). Puedes subirlo las veces que quieras: los pedidos se <b>actualizan</b> (cambian de estado), no se duplican.
       Los datos de tus clientes (nombre, teléfono, documento, dirección) <b>no se suben</b>: el Excel se lee aquí en tu navegador y solo se envían las columnas de pedidos.
-      Cuando Dropi active la integración CoDropX, esto se llenará solo.</p>
+      Si conectas Dropi en <b>Integraciones</b>, los pedidos nuevos y sus estados llegan solos (con costos estimados) y el Excel solo hace falta para dejar los costos reales.</p>
     </details>` : `
     <div class="fz-elige">
       <b>ELIGE UN ORIGEN ARRIBA PARA CONTINUAR</b>

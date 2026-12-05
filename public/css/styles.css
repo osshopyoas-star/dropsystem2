@@ -6267,3 +6267,10 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .fz-estado-cab { padding: 2px 0 4px; border-bottom: 1px solid #e2e8f0; }
 .fz-estado-cab small { font-size: 9px; letter-spacing: .4px; color: #94a3b8; text-align: right; line-height: 1.2; }
 @media (max-width: 640px) { .fz-estado { grid-template-columns: 1fr 40px 60px 50px 56px; gap: 6px; } }
+
+.in-dropi-fila { border-top: 1px solid rgba(148,163,184,.25); padding: 10px 0; }
+.in-dropi-form { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.in-dropi-form input { flex: 1; min-width: 200px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 9px; font: inherit; font-size: 13px; }
+.in-ok { color: #16a34a; font-size: 13px; font-weight: 600; }
+.in-error { color: #dc2626; font-size: 13px; margin: 4px 0; }
+.fz-dropi-btn { margin-left: 6px; }
