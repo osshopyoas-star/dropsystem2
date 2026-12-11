@@ -342,6 +342,11 @@ export function registrarRutasIAImagenes(app, { cargarRama, guardarRama, actuali
       const fotosConTexto = elegidas.some(conTexto) || (x.p.revision?.textosEnFotos || []).length > 0;
       const fotosConPersona = elegidas.some(i => usoDe(i) === "persona");
       let fotos = elegidas.map(i => todas[i]);
+      // Más de 3 fotos elegidas: la IA solo recibe 3, así que van las 2 primeras sueltas y una HOJA con todas (la arma el navegador)
+      const hoja = typeof req.body?.hoja === "string" && /^data:image\/(jpeg|png|webp);base64,/.test(req.body.hoja) && req.body.hoja.length < 4_000_000 ? req.body.hoja : null;
+      const enHoja = hoja && pedidas.length > MAX_REFERENCIAS ? pedidas.length : 0;
+      if (enHoja) fotos = [todas[pedidas[0]], todas[pedidas[1]], hoja];
+      const fotosConTexto2 = enHoja ? pedidas.some(conTexto) : false;
       // Reseñas: 1 foto del producto + las fotos reales que mandaron los clientes (en el orden de las reseñas)
       let clientes = 0;
       if (sec.tipo === "resenas") {
@@ -388,12 +393,12 @@ export function registrarRutasIAImagenes(app, { cargarRama, guardarRama, actuali
         if (g2.usd + estimado > g2.limite + 1e-9) break;   // sin saldo para rehacerla: se queda la que hay
       }
       const r = await pedirImagen({ prompt: armarPrompt({
-        bloqueEstilo: bloque, prompt: promptFinal, referencias: fotos.length, clientes, regalos, fotosConTexto, fotosConPersona,
+        bloqueEstilo: bloque, prompt: promptFinal, referencias: fotos.length, clientes, regalos, fotosConTexto: fotosConTexto || fotosConTexto2, fotosConPersona: fotosConPersona || (enHoja ? pedidas.some(i => usoDe(i) === "persona") : false),
         nombresRegalos: oferta.regalos.filter(g => g.foto).map(g => g.nombre), colorNombres,
         unidades: ["2x1", "xy"].includes(oferta.tipo) && ["oferta", "moda_portada", "paquetes", "oferta_cierre", "moda_precio_tallas"].includes(sec.tipo) ? oferta.unidades : 1,
         descripcion: descripcionObjeto(x.p).slice(0, 600) + (x.p.ficha?.medidas ? ` Medidas: ${String(x.p.ficha.medidas).slice(0, 120)}.` : ""),
         noTiene: [...(Array.isArray(x.p.revision?.noTiene) ? x.p.revision.noTiene : []), x.p.ficha?.noTiene].filter(Boolean).join("; ").slice(0, 300)
-      }) + (refDiseno ? `\n\nREFERENCIA DE DISEÑO: <IMAGE_${fotos.length}> es una landing que sí vende. ${AVISO_REFERENCIA}` : ""), fotos, extra: refDiseno ? [refDiseno] : [], aspecto: aspectoDe(sec.formato) });
+      }) + (enHoja && fotos[2] === hoja ? `\n\nHOJA DE FOTOS: <IMAGE_2> es una hoja con ${enHoja} fotos del MISMO producto desde distintos ángulos. Úsala SOLO para entender cómo es el producto (forma, colores, partes y detalles); NO copies la cuadrícula, los bordes ni los fondos.${fotosConTexto2 ? " Si alguna trae textos, no los copies." : ""}` : "") + (refDiseno ? `\n\nREFERENCIA DE DISEÑO: <IMAGE_${fotos.length}> es una landing que sí vende. ${AVISO_REFERENCIA}` : ""), fotos, extra: refDiseno ? [refDiseno] : [], aspecto: aspectoDe(sec.formato) });
 
       await GastoIA.findOneAndUpdate(
         { owner: req.user.uid, mes: mesActual() },

@@ -1622,25 +1622,49 @@ window.estSubirImagen = async (idSeccion, files) => {
   if (tab === 4) renderPaso();
 };
 // ---------- Generar con IA (Grok Imagine) ----------
-// Fotos de la Ficha que la IA usa como referencia (máx 3), recordadas por proyecto en este navegador
+// Fotos de la Ficha que la IA usa como referencia, recordadas por proyecto en este navegador.
+// [] = ninguna elegida: la IA usa sola las 3 primeras que sirven. Más de 3: van 2 sueltas + una hoja con todas.
 function refsIA() {
   const n = (proyecto?.fotos || []).length;
   let r = null;
   try { r = JSON.parse(localStorage.getItem(`est_refs_${proyecto._id}`) || "null"); } catch {}
-  r = Array.isArray(r) ? r.filter(i => Number.isInteger(i) && i >= 0 && i < n).slice(0, 3) : [];
-  return r.length ? r : Array.from({ length: Math.min(3, n) }, (_, i) => i);
+  if (!Array.isArray(r)) return Array.from({ length: Math.min(3, n) }, (_, i) => i);
+  return r.filter(i => Number.isInteger(i) && i >= 0 && i < n);
 }
+const guardarRefsIA = (r) => { try { localStorage.setItem(`est_refs_${proyecto._id}`, JSON.stringify(r)); } catch {} renderPaso(); };
 window.estRefIA = (i) => {
-  let r = refsIA();
-  if (r.includes(i)) { if (r.length === 1) return avisar("Deja al menos una foto de referencia", "error"); r = r.filter(x => x !== i); }
-  else { if (r.length >= 3) return avisar("Máximo 3 fotos de referencia", "error"); r = [...r, i].sort((a, b) => a - b); }
-  try { localStorage.setItem(`est_refs_${proyecto._id}`, JSON.stringify(r)); } catch {}
-  renderPaso();
+  const r = refsIA();
+  guardarRefsIA(r.includes(i) ? r.filter(x => x !== i) : [...r, i].sort((a, b) => a - b));
 };
+window.estRefsTodas = (todas) => guardarRefsIA(todas ? (proyecto.fotos || []).map((_, i) => i) : []);
+// Hoja con todas las fotos elegidas (la IA solo recibe 3 imágenes: así ve todas)
+const cargarImg = (src) => new Promise((ok, mal) => { const im = new Image(); im.onload = () => ok(im); im.onerror = mal; im.src = src; });
+async function hojaRefsIA(r) {
+  if (r.length <= 3) return null;
+  try {
+    const imgs = await Promise.all(r.map(i => cargarImg(proyecto.fotos[i])));
+    const cols = Math.ceil(Math.sqrt(imgs.length)), filas = Math.ceil(imgs.length / cols), celda = 420, sep = 12;
+    const cv = document.createElement("canvas");
+    cv.width = cols * celda + (cols + 1) * sep; cv.height = filas * celda + (filas + 1) * sep;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, cv.width, cv.height);
+    imgs.forEach((im, k) => {
+      const x = sep + (k % cols) * (celda + sep), y = sep + Math.floor(k / cols) * (celda + sep);
+      const e = Math.min(celda / im.naturalWidth, celda / im.naturalHeight);
+      const w = im.naturalWidth * e, h = im.naturalHeight * e;
+      ctx.drawImage(im, x + (celda - w) / 2, y + (celda - h) / 2, w, h);
+    });
+    return cv.toDataURL("image/jpeg", 0.85);
+  } catch { return null; }
+}
+async function cuerpoRefsIA() {
+  const refs = refsIA();
+  return { refs, hoja: await hojaRefsIA(refs) };
+}
 
 const costoIA = () => {
   const g = gastoIA || { precioImagen: 0.04, precioReferencia: 0.01 };
-  return g.precioImagen + g.precioReferencia * refsIA().length;
+  return g.precioImagen + g.precioReferencia * Math.min(3, refsIA().length || 3);
 };
 
 function lineaGastoIA() {
@@ -1661,8 +1685,10 @@ function lineaGastoIA() {
   <label class="est-check est-hint" style="display:flex;gap:6px;align-items:center;margin-top:4px"><input type="checkbox" ${gastoIA.autoRegenerar ? "checked" : ""} onchange="estAutoRegenerar(this.checked)"> Cada imagen se revisa sola (precios, textos prohibidos y palabras raras). Rehacerla 1 vez si la revisión encuentra un error (cuesta otra imagen).</label>
   ${(proyecto.fotos || []).length ? `
   <div class="est-refs-ia">
-    <span>Fotos que la IA copia (toca para elegir, máx 3). Funcionan mejor las del producto solo, nítido y con fondo limpio:</span>
+    <span>Fotos que la IA copia (toca para elegir). Funcionan mejor las del producto solo, nítido y con fondo limpio.
+      <button class="est-link" onclick="estRefsTodas(true)">Todas</button> · <button class="est-link" onclick="estRefsTodas(false)">Ninguna</button></span>
     <div>${proyecto.fotos.map((src, i) => `<button class="${refsIA().includes(i) ? "sel" : ""}" onclick="estRefIA(${i})" title="Foto ${i + 1}"><img src="${src}" alt="Foto ${i + 1}"></button>`).join("")}</div>
+    <small class="est-hint">${(() => { const n = refsIA().length; return !n ? "Sin elegir: la IA usa sola las 3 primeras que sirven." : n <= 3 ? `${n} elegida${n === 1 ? "" : "s"}.` : `${n} elegidas: van las 2 primeras sueltas y una hoja con las ${n} juntas (la IA solo recibe 3 imágenes).`; })()}</small>
   </div>` : `<p class="est-hint">Para generar con IA sube primero fotos reales del producto en la Ficha.</p>`}`;
 }
 
@@ -1683,7 +1709,7 @@ window.estGenerarImagenIA = async (idSeccion) => {
   generandoIA.add(idSeccion);
   renderPaso();
   try {
-    const { imagen, rama, gasto, revision, rehecha } = await api("POST", `/api/proyectos/${proyecto._id}/rama/${avInicio}/ia/imagen/${idSeccion}`, { refs: refsIA() });
+    const { imagen, rama, gasto, revision, rehecha } = await api("POST", `/api/proyectos/${proyecto._id}/rama/${avInicio}/ia/imagen/${idSeccion}`, await cuerpoRefsIA());
     imagenes.push(imagen);
     if (av === avInicio) ponerRama(rama);
     gastoIA = gasto;
@@ -1759,7 +1785,7 @@ window.estGenerarTodasImagenes = async () => {
   } else if (lista.length < secs.length && confirm(`${secs.length - lista.length} sección(es) ya tienen imagen y se saltan. ¿Prefieres rehacer TODAS?`)) lista = [...secs];
   try { gastoIA = await api("GET", "/api/ia/gasto"); } catch {}
   const g = gastoIA || { precioImagen: 0.04, precioReferencia: 0.01, queda: 0 };
-  const costo = lista.length * (g.precioImagen + g.precioReferencia * Math.min(3, Math.max(1, refsIA().length || (proyecto.fotos || []).length)));
+  const costo = lista.length * (g.precioImagen + g.precioReferencia * Math.min(3, refsIA().length || Math.min(3, (proyecto.fotos || []).length)));
   if (g.queda !== undefined && costo > g.queda + 1e-9) return avisar(`No alcanza el límite del mes: ${lista.length} imágenes cuestan unos $${costo.toFixed(2)} USD y te quedan $${Number(g.queda).toFixed(2)}. Súbelo o genera menos.`, "error");
   if (!confirm(`Se van a crear ${lista.length} imágenes, unos $${costo.toFixed(2)} USD.\nTe quedan $${Number(g.queda ?? 0).toFixed(2)} de $${Number(g.limite ?? 0).toFixed(2)} este mes.\n\n¿Empezar?`)) return;
   generandoImgs = { hechas: 0, total: lista.length };
@@ -1773,7 +1799,7 @@ window.estGenerarTodasImagenes = async () => {
       let ultimo = null;
       for (let intento = 0; intento < 3; intento++) {
         try {
-          const { imagen, rama, gasto, revision } = await api("POST", `/api/proyectos/${proyecto._id}/rama/${avInicio}/ia/imagen/${sec.id}`, { refs: refsIA() });
+          const { imagen, rama, gasto, revision } = await api("POST", `/api/proyectos/${proyecto._id}/rama/${avInicio}/ia/imagen/${sec.id}`, await cuerpoRefsIA());
           imagenes.push(imagen); if (av === avInicio) ponerRama(rama); gastoIA = gasto;
           if (revision && !revision.ok) conAviso++;
           ultimo = null; break;
