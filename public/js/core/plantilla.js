@@ -310,6 +310,24 @@ export const SECCIONES = {
         dibujo: [["r", 0, 0, 60, 60, "g"], ["r", 0, 60, 60, 30, "a"], ["t", 10, 66, 40, "w"], ["t", 14, 72, 32, "w"], ["r", 14, 78, 32, 7, "d", 4]] }
     ]
   },
+  vistas: {
+    titulo: "Míralo por todos lados (ángulos y medidas)", formatos: ["ban", "normal"], tipos: ["producto"],
+    def: "El producto en 3 o 4 ángulos (frente, lado, atrás y abierto o por dentro) con sus medidas reales, para que el cliente sepa exactamente qué le llega.",
+    variantes: [
+      { id: "cuadricula", nombre: "Cuadrícula de ángulos", desc: "Titular arriba y 4 recuadros con el producto desde distintos ángulos, cada uno con su rótulo, y abajo las medidas.",
+        dibujo: [T(6), ["r", 6, 13, 23, 30, "g", 2], ["r", 31, 13, 23, 30, "g", 2], ["r", 6, 45, 23, 30, "g", 2], ["r", 31, 45, 23, 30, "g", 2], ["r", 10, 79, 40, 6, "a", 3]] },
+      { id: "grande_y_tres", nombre: "Grande y tres chicas", desc: "El producto de frente grande con flechas de medidas, y 3 vistas pequeñas en fila debajo (lado, atrás, abierto).",
+        dibujo: [T(6), ["r", 12, 13, 36, 42, "g", 3], ["x", 8, 14, 8, 54, "a"], ["x", 12, 59, 48, 59, "a"], ["r", 4, 64, 16, 18, "m", 2], ["r", 22, 64, 16, 18, "m", 2], ["r", 40, 64, 16, 18, "m", 2]] }
+    ]
+  },
+  especificaciones: {
+    titulo: "Especificaciones exactas (qué es y qué llega)", formatos: ["ban", "normal"], tipos: ["producto"],
+    def: "El producto grande a un lado y al otro una lista de 4 a 6 datos exactos de la Ficha, cada uno con ícono: medidas, material o fórmula, cómo se usa, qué incluye y el regalo si hay.",
+    variantes: [
+      { id: "lista", nombre: "Lista con íconos", desc: "Titular 'Especificaciones exactas' arriba, la lista de datos con ícono a la izquierda y el producto grande a la derecha.",
+        dibujo: [T(6, 30, 4), T(12, 24, 4), ["c", 8, 24, 2.5, "a"], T(24, 20, 13), ["c", 8, 34, 2.5, "a"], T(34, 20, 13), ["c", 8, 44, 2.5, "a"], T(44, 20, 13), ["c", 8, 54, 2.5, "a"], T(54, 20, 13), ["r", 36, 20, 20, 46, "g", 4]] }
+    ]
+  },
   razones: {
     titulo: "Razones para tenerlo (6 beneficios)", formatos: ["ban", "normal"], tipos: ["producto"],
     def: "Titular tipo '6 razones para tenerlo' y el producto grande al centro, brillando, con 6 beneficios alrededor (ícono en círculo y 2 a 4 palabras cada uno). Se entiende de un vistazo.",
@@ -469,16 +487,16 @@ export const SECCIONES = {
 // =============================================
 const RECETA_PORTADA = {
   bloques: [
-    "Titular grande (2 o 3 líneas) con la promo o el beneficio principal, que hable de emoción, identidad o momento.",
-    "1 o 2 personas EN ACCIÓN con el producto, cuerpo entero o 3/4 y emoción alta (si es 2x1 o promo: las unidades a la vista, de colores distintos).",
-    "Caja de precio grande: 'antes' tachado y 'ahora' grande, con el sello de la promo (si esta sección lleva precio).",
-    "Fila de 4 íconos de confianza pequeños con 2 o 3 palabras cada uno.",
-    "Calificación y número de clientes SOLO si la Ficha trae reseñas o números reales (si no, este bloque no va).",
-    "3 tarjetas pequeñas con foto de un detalle del producto y 2 a 4 palabras cada una.",
+    "Titular MUY fuerte (2 o 3 líneas, letras enormes) con el BENEFICIO principal o la promo: lo que gana el cliente, dicho directo (ej. de otro producto: 'RECUPERA TU MÁXIMA ENERGÍA HOY').",
+    "El PRODUCTO protagonista, GRANDE y nítido, a la vista completo (si es 2x1 o promo: las unidades juntas, de colores distintos). Detrás o al lado, 1 persona usándolo o con el resultado, sin tapar el producto.",
+    "3 o 4 SELLOS CIRCULARES grandes alrededor del producto con lo más fuerte: el beneficio estrella y las promesas reales de la Ficha (ej. 'Envío gratis', 'Pagas al recibir', la garantía si existe, el regalo si hay). 2 a 4 palabras cada uno.",
+    "Subtítulo con 2 o 3 beneficios cortos más y, si la Ficha trae medidas, el tamaño real (ej. 'Mide 45 x 40 cm').",
+    "Caja de precio que haga 'wow' (si esta sección lleva precio): 'Precio regular' con el 'antes' tachado y al lado, resaltado, 'HOY EN OFERTA' con el precio actual grande y el sello de descuento.",
+    "Validación social: fila de caritas con estrellas y una frase corta SOLO si la Ficha trae reseñas o números reales (si no, este bloque no va).",
     "Tallas o colores en casillas pequeñas (solo si el producto los tiene).",
-    "Frase de cierre emocional corta abajo."
+    "Barra de confianza abajo con 3 íconos: pago contra entrega, envío y garantía (solo la que exista)."
   ],
-  escena: "cuerpo entero en acción, celebrando o usando el producto en el lugar donde lo vive el avatar"
+  escena: "el producto grande y protagonista en el ambiente del nicho; la persona usándolo o con el resultado, al lado o detrás"
 };
 const RECETA_CALIDAD = {
   bloques: [
@@ -551,6 +569,24 @@ export const RECETAS = {
   },
   por_que_aqui: RECETA_POR_QUE,
   moda_por_que: RECETA_POR_QUE,
+  vistas: {
+    bloques: [
+      "Titular corto (ej. de otro producto: 'MÍRALO POR TODOS LADOS').",
+      "4 vistas del MISMO producto, cada una en su recuadro y con un rótulo de 1 o 2 palabras: de frente, de lado, por detrás y abierto o por dentro (o en uso si no se abre). Iguales a las fotos reales: mismo color, forma y piezas.",
+      "Flechas finas con las medidas REALES de la Ficha sobre la vista de frente (si no hay medidas, sin flechas ni números).",
+      "Frase corta abajo (ej. 'Así te llega a la casa')."
+    ],
+    escena: "el producto solo, de estudio, fondo limpio del color del estilo; sin personas"
+  },
+  especificaciones: {
+    bloques: [
+      "Titular (ej. de otro producto: 'ESPECIFICACIONES EXACTAS').",
+      "A un lado, una lista de 4 a 6 filas con ícono y dato EXACTO de la Ficha: medidas, material o fórmula, cómo se usa, qué incluye, el regalo o bono si hay. Cada fila: nombre en negrita y el dato en 2 a 6 palabras.",
+      "Al otro lado, el producto SOLO, grande, de estudio, con luz de acento.",
+      "Nada inventado: si un dato no está en la Ficha, esa fila no va."
+    ],
+    escena: "producto solo de estudio con fondo del estilo; sin personas"
+  },
   razones: {
     bloques: [
       "Titular con número grande en 2 o 3 líneas (ej. de otro producto: '6 RAZONES PARA TENERLO EN TU ESPACIO') y un subtítulo corto de identidad.",
@@ -599,7 +635,7 @@ export const ETAPA_AIDA = {
   dolor: "I", causa: "I", identificacion: "I", para_quien: "I",
   funcion_estrella: "D", antes_despues: "D", como_se_usa: "D", detalles: "D", que_incluye: "D", tamano_variantes: "D", resenas: "D", resumen_resenas: "D",
   moda_vistas: "D", moda_material: "D", moda_ficha: "D", moda_fuera_estudio: "D", moda_tres_formas: "D", moda_chats: "D", moda_por_que: "D", moda_guia_tallas: "D",
-  foto_real: "D", razones: "D", historia_regalo: "D", entrega: "C",
+  foto_real: "D", vistas: "D", especificaciones: "D", razones: "D", historia_regalo: "D", entrega: "C",
   paquetes: "C", numeros_reales: "C", pagas_al_recibir: "C", como_funciona: "C", por_que_aqui: "C", preguntas: "C", confianza: "C", oferta_cierre: "C", moda_precio_tallas: "C", moda_cambio_talla: "C"
 };
 export const etapaDe = (tipo) => ETAPA_AIDA[tipo] || "D";
@@ -607,15 +643,15 @@ export const etapaDe = (tipo) => ETAPA_AIDA[tipo] || "D";
 // Orden de siempre (lo que se ve sin tocar nada) y qué va prendido de entrada
 export const ORDEN_BASE = {
   ban: [
-    ["oferta", 1], ["foto_real", 1], ["dolor", 1], ["razones", 1], ["detalles", 1], ["resenas", 1], ["como_funciona", 1], ["que_incluye", 1], ["paquetes", 1],
-    ["por_que_aqui", 1], ["entrega", 1], ["preguntas", 1], ["oferta_cierre", 1], ["historia_regalo", 0],
+    ["oferta", 1], ["foto_real", 1], ["vistas", 1], ["dolor", 1], ["razones", 1], ["especificaciones", 1], ["detalles", 1], ["resenas", 1], ["como_funciona", 1], ["paquetes", 1],
+    ["por_que_aqui", 1], ["entrega", 1], ["preguntas", 1], ["oferta_cierre", 1], ["que_incluye", 0], ["historia_regalo", 0],
     ["causa", 0], ["identificacion", 0], ["funcion_estrella", 0], ["tamano_variantes", 0], ["como_se_usa", 0], ["para_quien", 0], ["antes_despues", 0],
     ["moda_chats", 0], ["resumen_resenas", 0], ["numeros_reales", 0], ["pagas_al_recibir", 0], ["confianza", 0]
   ],
   normal: [
     ["galeria", 1], ["dolor", 1], ["causa", 1], ["funcion_estrella", 1], ["resenas", 1], ["antes_despues", 1], ["como_se_usa", 1], ["detalles", 1],
     ["para_quien", 1], ["que_incluye", 0], ["tamano_variantes", 0], ["identificacion", 0], ["moda_chats", 0], ["resumen_resenas", 0], ["numeros_reales", 1], ["paquetes", 0],
-    ["como_funciona", 1], ["pagas_al_recibir", 0], ["por_que_aqui", 1], ["confianza", 0], ["preguntas", 0], ["oferta_cierre", 0], ["foto_real", 0], ["entrega", 0], ["razones", 0], ["historia_regalo", 0]
+    ["como_funciona", 1], ["pagas_al_recibir", 0], ["por_que_aqui", 1], ["confianza", 0], ["preguntas", 0], ["oferta_cierre", 0], ["foto_real", 0], ["entrega", 0], ["razones", 0], ["historia_regalo", 0], ["vistas", 0], ["especificaciones", 0]
   ],
   moda_ban: [
     ["moda_portada", 1], ["dolor", 1], ["moda_material", 1], ["resenas", 1], ["foto_real", 1], ["como_funciona", 1], ["que_incluye", 1], ["paquetes", 1],
