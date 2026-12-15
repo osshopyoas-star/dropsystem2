@@ -310,6 +310,24 @@ export const SECCIONES = {
         dibujo: [["r", 0, 0, 60, 60, "g"], ["r", 0, 60, 60, 30, "a"], ["t", 10, 66, 40, "w"], ["t", 14, 72, 32, "w"], ["r", 14, 78, 32, 7, "d", 4]] }
     ]
   },
+  razones: {
+    titulo: "Razones para tenerlo (6 beneficios)", formatos: ["ban", "normal"], tipos: ["producto"],
+    def: "Titular tipo '6 razones para tenerlo' y el producto grande al centro, brillando, con 6 beneficios alrededor (ícono en círculo y 2 a 4 palabras cada uno). Se entiende de un vistazo.",
+    variantes: [
+      { id: "alrededor", nombre: "Beneficios alrededor", desc: "El producto al centro dentro de un aro de luz y los 6 beneficios en círculos alrededor, 3 a cada lado.",
+        dibujo: [T(6), T(11, 30, 15, "a"), ["r", 20, 24, 20, 40, "g", 4], ["c", 9, 28, 4, "a"], ["c", 9, 44, 4, "a"], ["c", 9, 60, 4, "a"], ["c", 51, 28, 4, "a"], ["c", 51, 44, 4, "a"], ["c", 51, 60, 4, "a"], ["r", 10, 76, 40, 7, "d", 3]] },
+      { id: "debajo", nombre: "Beneficios debajo", desc: "El producto grande arriba y una cuadrícula de 6 tarjetas pequeñas con ícono debajo (2 filas de 3).",
+        dibujo: [T(6), ["r", 14, 14, 32, 34, "g", 4], ["r", 4, 52, 16, 12, "w", 3], ["r", 22, 52, 16, 12, "w", 3], ["r", 40, 52, 16, 12, "w", 3], ["r", 4, 66, 16, 12, "w", 3], ["r", 22, 66, 16, 12, "w", 3], ["r", 40, 66, 16, 12, "w", 3]] }
+    ]
+  },
+  historia_regalo: {
+    titulo: "Historia del regalo (sorpresa → emoción → su lugar)", formatos: ["ban", "normal"],
+    def: "Para productos que se regalan: 3 escenas de la misma familia apiladas: la sorpresa al recibirlo, la emoción al abrirlo y el producto ya usándose en su lugar. Titular emocional de regalo.",
+    variantes: [
+      { id: "tres_franjas", nombre: "Tres franjas", desc: "Titular arriba y 3 fotos horizontales apiladas, cada una con su etiqueta corta ('La sorpresa', 'La emoción', 'Su lugar').",
+        dibujo: [T(6), ["r", 4, 13, 52, 20, "g", 3], ["r", 4, 36, 52, 20, "m", 3], ["r", 4, 59, 52, 20, "g", 3], ["r", 6, 15, 14, 4, "a", 2], ["r", 6, 38, 14, 4, "a", 2], ["r", 6, 61, 14, 4, "a", 2]] }
+    ]
+  },
   foto_real: {
     titulo: "Foto real del producto", formatos: ["ban", "normal"],
     def: "Tu foto real del producto (la que subiste en la Ficha, sin generar con IA), a todo lo ancho. Da confianza: así es lo que llega.",
@@ -533,6 +551,25 @@ export const RECETAS = {
   },
   por_que_aqui: RECETA_POR_QUE,
   moda_por_que: RECETA_POR_QUE,
+  razones: {
+    bloques: [
+      "Titular con número grande en 2 o 3 líneas (ej. de otro producto: '6 RAZONES PARA TENERLO EN TU ESPACIO') y un subtítulo corto de identidad.",
+      "El producto SOLO, grande y encendido o en uso, al centro, dentro de un aro de luz del color de acento.",
+      "6 beneficios REALES de la Ficha alrededor del producto (3 a cada lado), cada uno con un ícono dentro de un círculo con borde de luz y de 2 a 4 palabras debajo. Ninguno se repite con otra sección.",
+      "Una cinta abajo con una frase corta de cierre (ej. de otro producto: 'NO ES UN ADORNO CUALQUIERA')."
+    ],
+    escena: "el producto solo, protagonista, en su ambiente del nicho con luz de acento; sin personas"
+  },
+  historia_regalo: {
+    bloques: [
+      "Titular emocional de regalo en 2 o 3 líneas (ej. de otro producto: 'NO ES OTRO DETALLE MÁS: ES EL QUE VA A MIRAR CADA NOCHE').",
+      "Foto 1 (franja horizontal) con la etiqueta 'La sorpresa': alguien entrega el regalo envuelto o la caja a un ser querido.",
+      "Foto 2 con la etiqueta 'La emoción': esa persona lo abre y se emociona al verlo.",
+      "Foto 3 con la etiqueta 'Su lugar': el producto ya usándose en su lugar de la casa, con la persona feliz cerca.",
+      "Frase corta de cierre."
+    ],
+    escena: "la MISMA familia real en casa en las 3 fotos, luz cálida de hogar, ropa normal"
+  },
   entrega: {
     bloques: [
       "Titular 'Entrega rápida y segura' con un subtítulo (ej. 'Recíbela en casa y paga al recibir').",
@@ -562,7 +599,7 @@ export const ETAPA_AIDA = {
   dolor: "I", causa: "I", identificacion: "I", para_quien: "I",
   funcion_estrella: "D", antes_despues: "D", como_se_usa: "D", detalles: "D", que_incluye: "D", tamano_variantes: "D", resenas: "D", resumen_resenas: "D",
   moda_vistas: "D", moda_material: "D", moda_ficha: "D", moda_fuera_estudio: "D", moda_tres_formas: "D", moda_chats: "D", moda_por_que: "D", moda_guia_tallas: "D",
-  foto_real: "D", entrega: "C",
+  foto_real: "D", razones: "D", historia_regalo: "D", entrega: "C",
   paquetes: "C", numeros_reales: "C", pagas_al_recibir: "C", como_funciona: "C", por_que_aqui: "C", preguntas: "C", confianza: "C", oferta_cierre: "C", moda_precio_tallas: "C", moda_cambio_talla: "C"
 };
 export const etapaDe = (tipo) => ETAPA_AIDA[tipo] || "D";
@@ -570,27 +607,27 @@ export const etapaDe = (tipo) => ETAPA_AIDA[tipo] || "D";
 // Orden de siempre (lo que se ve sin tocar nada) y qué va prendido de entrada
 export const ORDEN_BASE = {
   ban: [
-    ["oferta", 1], ["dolor", 1], ["detalles", 1], ["resenas", 1], ["foto_real", 1], ["como_funciona", 1], ["que_incluye", 1], ["paquetes", 1],
-    ["por_que_aqui", 1], ["entrega", 1], ["oferta_cierre", 0], ["preguntas", 0],
+    ["oferta", 1], ["foto_real", 1], ["dolor", 1], ["razones", 1], ["detalles", 1], ["resenas", 1], ["como_funciona", 1], ["que_incluye", 1], ["paquetes", 1],
+    ["por_que_aqui", 1], ["entrega", 1], ["preguntas", 1], ["oferta_cierre", 1], ["historia_regalo", 0],
     ["causa", 0], ["identificacion", 0], ["funcion_estrella", 0], ["tamano_variantes", 0], ["como_se_usa", 0], ["para_quien", 0], ["antes_despues", 0],
     ["moda_chats", 0], ["resumen_resenas", 0], ["numeros_reales", 0], ["pagas_al_recibir", 0], ["confianza", 0]
   ],
   normal: [
     ["galeria", 1], ["dolor", 1], ["causa", 1], ["funcion_estrella", 1], ["resenas", 1], ["antes_despues", 1], ["como_se_usa", 1], ["detalles", 1],
     ["para_quien", 1], ["que_incluye", 0], ["tamano_variantes", 0], ["identificacion", 0], ["moda_chats", 0], ["resumen_resenas", 0], ["numeros_reales", 1], ["paquetes", 0],
-    ["como_funciona", 1], ["pagas_al_recibir", 0], ["por_que_aqui", 1], ["confianza", 0], ["preguntas", 0], ["oferta_cierre", 0], ["foto_real", 0], ["entrega", 0]
+    ["como_funciona", 1], ["pagas_al_recibir", 0], ["por_que_aqui", 1], ["confianza", 0], ["preguntas", 0], ["oferta_cierre", 0], ["foto_real", 0], ["entrega", 0], ["razones", 0], ["historia_regalo", 0]
   ],
   moda_ban: [
     ["moda_portada", 1], ["dolor", 1], ["moda_material", 1], ["resenas", 1], ["foto_real", 1], ["como_funciona", 1], ["que_incluye", 1], ["paquetes", 1],
     ["por_que_aqui", 1], ["entrega", 1], ["oferta_cierre", 0], ["preguntas", 0],
     ["moda_precio_tallas", 0], ["moda_vistas", 0], ["moda_ficha", 0], ["moda_fuera_estudio", 0], ["moda_tres_formas", 0], ["moda_guia_tallas", 0], ["moda_chats", 0],
-    ["moda_por_que", 0], ["moda_cambio_talla", 0], ["identificacion", 0], ["para_quien", 0], ["resumen_resenas", 0], ["numeros_reales", 0], ["pagas_al_recibir", 0], ["confianza", 0]
+    ["moda_por_que", 0], ["moda_cambio_talla", 0], ["identificacion", 0], ["para_quien", 0], ["resumen_resenas", 0], ["numeros_reales", 0], ["pagas_al_recibir", 0], ["confianza", 0], ["historia_regalo", 0]
   ],
   moda_normal: [
     ["galeria", 1], ["moda_vistas", 1], ["moda_material", 1], ["moda_fuera_estudio", 1], ["resenas", 1], ["moda_guia_tallas", 1],
     ["moda_precio_tallas", 0], ["moda_ficha", 0], ["moda_tres_formas", 0], ["moda_chats", 0], ["moda_por_que", 1],
     ["moda_cambio_talla", 1], ["dolor", 0], ["identificacion", 0], ["para_quien", 0], ["resumen_resenas", 0], ["numeros_reales", 1], ["paquetes", 0], ["como_funciona", 1],
-    ["pagas_al_recibir", 0], ["preguntas", 0], ["confianza", 0], ["oferta_cierre", 0], ["que_incluye", 0], ["por_que_aqui", 0], ["foto_real", 0], ["entrega", 0]
+    ["pagas_al_recibir", 0], ["preguntas", 0], ["confianza", 0], ["oferta_cierre", 0], ["que_incluye", 0], ["por_que_aqui", 0], ["foto_real", 0], ["entrega", 0], ["historia_regalo", 0]
   ]
 };
 

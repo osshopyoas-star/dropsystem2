@@ -1037,7 +1037,7 @@ export function limpiarMontos(texto, p, seccion = {}) {
 }
 
 // ---------- 2.3 Reparto de la landing: personas que rotan y un plano distinto por sección ----------
-const SIN_PERSONAS = new Set(["detalles", "moda_material", "moda_ficha", "por_que_aqui", "moda_por_que", "que_incluye", "foto_real", "resenas", "moda_chats", "resumen_resenas", "numeros_reales", "preguntas", "confianza", "tamano_variantes", "moda_guia_tallas", "galeria"]);
+const SIN_PERSONAS = new Set(["razones", "detalles", "moda_material", "moda_ficha", "por_que_aqui", "moda_por_que", "que_incluye", "foto_real", "resenas", "moda_chats", "resumen_resenas", "numeros_reales", "preguntas", "confianza", "tamano_variantes", "moda_guia_tallas", "galeria"]);
 const PLANOS = ["cuerpo entero en acción", "medio plano con emoción", "primer plano de las manos usando el producto", "plano general del lugar con la persona pequeña al fondo", "plano 3/4 caminando"];
 // Poses que se reparten entre las secciones con persona (ninguna se repite; nunca de espaldas)
 export const POSES = [
