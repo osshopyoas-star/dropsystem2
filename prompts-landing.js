@@ -378,6 +378,7 @@ export const PROMESAS_RIESGO = [
   { nombre: "envío gratis", re: /env[ií]o\s+gratis/i, ok: (_, p) => !!p?.ficha?.promesas?.envioGratis },
   { nombre: "compra 100% segura o garantizada", re: /100\s?%\s*(?:segur|garantiz)/i, ok: () => false },
   { nombre: "promesas de salud (sin dolor, alivia, cura)", re: /sin dolor|alivia(?:r)? el dolor|\bcura\b|adi[oó]s al dolor/i, ok: () => false },
+  { nombre: "sellos sin respaldo (pago seguro, soporte 24/7, hecho en…, certificado)", re: /pago seguro|soporte 24\s?\/?\s?7|atenci[oó]n 24|hecho en [A-ZÁÉÍÓÚa-z]|fabricado en|certificad|\bgmp\b|aprobad[oa] por|recomendad[oa] por (?:veterinari|m[eé]dic|doctor|expert)/i, ok: (t) => /certific|gmp|hecho en|fabricado en|24\s?\/?\s?7|aprobad|recomendad/.test(t) },
   { nombre: "calificación inventada", re: /\b[34][.,]\d\s*(?:\/\s*5|estrellas|★|de 5)|calificaci[oó]n/i, ok: (_, p) => resenasReales(p).length >= 2 }
 ];
 export function promesasFalsas(p) {
@@ -388,6 +389,13 @@ const TIPOS_TALLAS = new Set(["moda_guia_tallas", "tamano_variantes", "moda_prec
 const cuidadoEnFicha = (p) => /lav|planch|secad|cuidado/.test(textoFicha(p));
 
 // ---------- Contexto del producto (se usa en todos los pasos) ----------
+// Urgencia y escasez (venta por impulso): solo la que elige el dueño en la Ficha
+export const URGENCIAS = {
+  ultimas: ["ÚLTIMAS UNIDADES CON ESTE PRECIO"],
+  precio_normal: ["😱 DESPUÉS VUELVE A PRECIO NORMAL"],
+  ambas: ["ÚLTIMAS UNIDADES CON ESTE PRECIO", "😱 DESPUÉS VUELVE A PRECIO NORMAL"]
+};
+const URGENCIA_EN = new Set(["oferta", "moda_portada", "paquetes", "oferta_cierre", "moda_precio_tallas"]);
 export function contextoProducto(p) {
   const f = p.ficha || {};
   const pais = PAISES[p.pais] || PAISES.CO;
@@ -425,6 +433,7 @@ REGALO: ${limpio(f.regalo, 200) || "(no hay regalo)"}`;
 })()}
 PROMESAS QUE SÍ SON VERDAD (no inventes otras):
 ${lista(verdades)}
+URGENCIA (la eligió el dueño en la Ficha): ${URGENCIAS[pr.urgencia] ? `"${URGENCIAS[pr.urgencia].join('" y "')}" (solo en la portada, los paquetes y la oferta de cierre)` : "ninguna: no pongas urgencia ni escasez"}
 PRUEBA SOCIAL REAL (solo estas cifras, exactas; se pueden usar en la barra de confianza):
 ${textoPruebaSocial(p)}
 FORMATO DE LA LANDING: ${textoFormato(p)}
@@ -1139,7 +1148,7 @@ LENGUAJE: como habla la gente ${local}, sin exagerar. Titulares de identidad, em
 
 ${avatar ? `${bloqueAvatar(avatar, "ESTA IMAGEN LE HABLA AL AVATAR")}
 Titular sugerido imagen 1: ${avatar.titular || ""}
-Escena y modelo: ${avatar.escena || ""}` : `ESTA IMAGEN ES IGUAL PARA TODAS LAS LANDINGS: no la enfoques en un solo avatar.${(p.avatares || [])[0]?.causa ? `
+Escena y modelo${PORTADAS.has(seccion.tipo) || seccion.tipo === "dolor" ? "" : " (solo como idea: en ESTA sección cambia el lugar, la hora y la acción)"}: ${avatar.escena || ""}` : `ESTA IMAGEN ES IGUAL PARA TODAS LAS LANDINGS: no la enfoques en un solo avatar.${(p.avatares || [])[0]?.causa ? `
 Causa real del problema (para mantener el mismo mensaje en toda la landing): ${p.avatares[0].causa}
 Por qué este producto sí: ${p.avatares[0].mecanismo || ""}` : ""}`}
 
@@ -1215,10 +1224,16 @@ Reglas para esta imagen:
 ${conReceta(p, seccion.tipo) ? `- MÁXIMO ${MAX_PALABRAS_RECETA} PALABRAS en total y máximo ${MAX_TEXTOS_RECETA} textos: los que pide la receta, cortos (de 2 a 8 palabras cada uno). Cuenta las palabras antes de responder y recorta si te pasas.` : `- MÁXIMO ${MAX_PALABRAS} PALABRAS en total entre todos los textos de la imagen y máximo 6 textos: titular, subtítulo, hasta 3 etiquetas (de 1 a 4 palabras cada una) y la barra de confianza. Cuenta las palabras antes de responder y recorta si te pasas.`} Todos los textos van entre comillas en TEXTOS: no habrá ningún otro texto en la imagen.`}${conPrecio ? `
 - Esta imagen SÍ lleva el precio, protagonista.` : `
 - Esta imagen NO lleva precio: nada de precio ni "antes" tachado (aunque el bloque de estilo hable de la caja del precio)${PORTADAS.has(seccion.tipo) && porcentajeDescuento(p.ficha?.precioAntes, p.ficha?.precio) ? `; SÍ puede llevar el sello "-${porcentajeDescuento(p.ficha.precioAntes, p.ficha.precio)}%"` : "; tampoco sello de descuento ni porcentaje"}. El precio solo va en ${dondeVaPrecio(normal, precioEn)}. La barra de confianza sí puede ir.${PORTADAS.has(seccion.tipo) ? `
-- VENTA POR IMPULSO SIN PRECIO: que dé ganas de pedirlo ya: beneficio enorme, producto en uso, "PAGAS AL RECIBIR" bien visible y una flecha hacia abajo con "PÍDELO AQUÍ ABAJO" (ahí está el formulario). Sin urgencia falsa.` : ""}`}
+- VENTA POR IMPULSO SIN PRECIO: que dé ganas de pedirlo ya: beneficio enorme, producto en uso, "PAGAS AL RECIBIR" bien visible y una flecha hacia abajo con "PÍDELO AQUÍ ABAJO" (ahí está el formulario).${URGENCIAS[p.ficha?.promesas?.urgencia] ? "" : " Sin urgencia falsa."}` : ""}`}
 ${conPrecio ? `- Usa los precios exactamente así: ${formatoPrecio(p.ficha?.precio, p.pais) || "(sin precio)"}${p.ficha?.precioAntes ? ` y antes ${formatoPrecio(p.ficha.precioAntes, p.pais)}` : ""}${porcentajeDescuento(p.ficha?.precioAntes, p.ficha?.precio) ? ` (${porcentajeDescuento(p.ficha.precioAntes, p.ficha.precio)}% de descuento)` : ""}. No inventes otros.` : `- Ningún número de precio en esta imagen.`}
 - Solo promesas que sean verdad según la ficha.
-- Recuerda decir lo que el producto NO tiene si hay riesgo de que la IA lo invente en esta escena.`;
+- Recuerda decir lo que el producto NO tiene si hay riesgo de que la IA lo invente en esta escena.${SIN_PERSONAS.has(seccion.tipo) ? "" : `
+- EL PRODUCTO SE VE USÁNDOSE: la persona hace el uso real del producto (una acción concreta: echarlo, ponérselo, prenderlo, cargarlo…). Nunca una persona sonriendo a cámara con el producto quieto en la mesa.`}
+- LOS TEXTOS SON PARA EL CLIENTE: beneficios, la oferta o su situación. NUNCA describas en un texto cómo se ve el producto en la foto (colores, tapa, "abierto", "polvo visible", "igual que tu mano"): eso va en COMPOSICIÓN. Las frases del avatar no son etiquetas de beneficio: solo pueden salir en la sección de dolor, como lo que piensa el cliente.
+- Sin médicos, veterinarios ni personas con bata o uniforme de salud presentando el producto (parece un respaldo que no tenemos).
+- Sellos y etiquetas: solo los de PROMESAS QUE SÍ SON VERDAD. Nada de "pago seguro", "soporte 24/7", "hecho en…", "certificado" ni "GMP" si la Ficha no lo dice.
+- Cada imagen aporta algo NUEVO: no repitas un beneficio ni una escena que ya tiene otra sección.${URGENCIA_EN.has(seccion.tipo) && URGENCIAS[p.ficha?.promesas?.urgencia] ? `
+- URGENCIA (venta por impulso): incluye en TEXTOS ${URGENCIAS[p.ficha.promesas.urgencia].map(u => `"${u}"`).join(" y ")}, en una cinta o sello que contraste (rojo o amarillo), cerca del precio o de la oferta.` : ""}`;
 }
 
 // Ejemplo real de un prompt que funcionó (cinta de kinesiología). Le muestra a la IA el NIVEL de detalle.

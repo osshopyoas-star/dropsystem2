@@ -601,6 +601,10 @@ function pasoFicha() {
         <input id="fGarantia" value="${esc(pr.garantia)}" placeholder="Vacío = no hay garantía. Ej: 30 días">
         <label>Tiempo de entrega</label>
         <input id="fEntrega" value="${esc(pr.entrega)}" placeholder="Ej: 3 a 5 días hábiles">
+        <label>Urgencia (venta por impulso: va en la portada, los paquetes y la oferta de cierre)</label>
+        <select id="fUrgencia">
+          ${[["", "Sin urgencia"], ["ultimas", "«Últimas unidades con este precio»"], ["precio_normal", "«😱 Después vuelve a precio normal»"], ["ambas", "Las dos"]].map(([v, t]) => `<option value="${v}" ${(pr.urgencia || "") === v ? "selected" : ""}>${t}</option>`).join("")}
+        </select>
         <label>Transportadoras con las que envías</label>
         <input id="fTransportadoras" value="${esc(pr.transportadoras)}" placeholder="Ej: Servientrega, Interrapidísimo, Envía">
         <label>Estilo que prefieres (opcional)</label>
@@ -867,6 +871,7 @@ function leerFicha() {
       original: !!$("fOriginal")?.checked,
       garantia: val("fGarantia"),
       entrega: val("fEntrega"),
+      urgencia: $("fUrgencia") ? (["ultimas", "precio_normal", "ambas"].includes(val("fUrgencia")) ? val("fUrgencia") : "") : (proyecto.ficha?.promesas?.urgencia || ""),
       transportadoras: $("fTransportadoras") ? val("fTransportadoras").slice(0, 120) : (proyecto.ficha?.promesas?.transportadoras || "")
     }
   };
