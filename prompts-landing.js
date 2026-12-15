@@ -1140,7 +1140,7 @@ export const MOVIMIENTO = {
   como_se_usa: "un CAMINO en zigzag con una línea de luz que une los pasos; cada paso con su foto recortada en círculo y un número gigante semitransparente detrás",
   para_quien: "COLLAGE tipo polaroid o pantallas de redes: fotos inclinadas y superpuestas, cada una con un sticker",
   antes_despues: "pantalla DIVIDIDA por una línea diagonal de luz: el lado del antes apagado y el del después brillante",
-  resenas: "las tarjetas de reseñas escalonadas en altura, levemente inclinadas, con sombra",
+  resenas: "las tarjetas con sombra y profundidad sobre el fondo y un brillo suave en el borde (sin cambiar cuántas son ni cómo se acomodan)",
   por_que_aqui: "VERSUS de videojuego: un rayo de luz diagonal divide la imagen y un 'VS' grande brilla al centro",
   preguntas: "un CELULAR gigante inclinado en perspectiva con la conversación de chat en pantalla; el producto asoma por un costado saliéndose del marco",
   paquetes: "las tarjetas de los paquetes en escalera, la del medio más alta y brillante",
@@ -1207,7 +1207,7 @@ El titular NUNCA es el nombre del producto: es un beneficio corto para el client
 Qué debe tener: ${tipo?.def || seccion.proposito || ""}
 Propósito: ${seccion.proposito || ""}
 Composición asignada: ${receta ? "la de la RECETA" : seccion.composicion || "elige una que no se repita"}${bloqueReceta}${["galeria", "foto_real"].includes(seccion.tipo) ? "" : `
-MOVIMIENTO DE ESTA IMAGEN (para que la landing no se vea plana ni repetida; respeta los bloques y dales esta forma): ${MOVIMIENTO[seccion.tipo] || MOVIMIENTO_BASE}.`}${normal ? "" : repartoDe(p, seccion)}${diseno}${formato}${seccion.tipo === "resenas" ? bloqueResenas(p) : ""}${seccion.tipo === "moda_chats" ? bloqueChats(p) : ""}${seccion.tipo === "numeros_reales" ? bloqueNumeros(p) : ""}${seccion.tipo === "resumen_resenas" ? bloqueCalificacion(p) : ""}${seccion.tipo === "pagas_al_recibir" ? bloquePagasAlRecibir(p) : ""}${seccion.tipo === "causa" ? `
+MOVIMIENTO DE ESTA IMAGEN (para que la landing no se vea plana ni repetida): ${MOVIMIENTO[seccion.tipo] || MOVIMIENTO_BASE}.${variante ? ` El DISEÑO elegido ("${variante.nombre}") MANDA: el movimiento solo da inclinación, profundidad y brillo; no cambies cuántos elementos hay ni dónde van.` : ""}`}${normal ? "" : repartoDe(p, seccion)}${diseno}${formato}${seccion.tipo === "resenas" ? bloqueResenas(p) : ""}${seccion.tipo === "moda_chats" ? bloqueChats(p) : ""}${seccion.tipo === "numeros_reales" ? bloqueNumeros(p) : ""}${seccion.tipo === "resumen_resenas" ? bloqueCalificacion(p) : ""}${seccion.tipo === "pagas_al_recibir" ? bloquePagasAlRecibir(p) : ""}${seccion.tipo === "causa" ? `
 CÓMO HACER "LA VERDADERA CAUSA": foto real de la escena con un gráfico MUY simple encima (líneas tipo tiza, flecha, lupa o etiquetas tachadas). Titular tipo "No es X, es Y" o "El problema no es lo que crees". Máximo 3 textos cortos además del titular. Cierra con la frase puente al producto. Nada de anatomía detallada, nada médico.` : ""}${diseno && !receta ? `
 (El diseño de Mi plantilla define DÓNDE van los bloques; la imagen sigue siendo una escena de foto real con vida, no un catálogo plano.)` : ""}
 

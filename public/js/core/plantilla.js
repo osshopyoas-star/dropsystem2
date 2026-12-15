@@ -535,7 +535,7 @@ export const RECETAS = {
   resenas: {
     bloques: [
       "Titular de prueba social + la calificación grande (solo si es real).",
-      "Carrusel de 4 tarjetas: foto del cliente, nombre, ciudad, estrellas, texto corto y foto del producto."
+      "Las tarjetas de reseñas EXACTAMENTE como el DISEÑO elegido en Mi plantilla (cuántas tarjetas y cómo va cada dato lo pone CoDropX al final del prompt): foto del cliente, nombre, ciudad, estrellas y su texto."
     ],
     escena: "solo las fotos reales que mandaron los clientes"
   },
