@@ -6274,3 +6274,6 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 .in-ok { color: #16a34a; font-size: 13px; font-weight: 600; }
 .in-error { color: #dc2626; font-size: 13px; margin: 4px 0; }
 .fz-dropi-btn { margin-left: 6px; }
+details.est-titulares > summary { cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+details.est-titulares > summary::-webkit-details-marker { display: none; }
+details.est-titulares[open] > summary { margin-bottom: 8px; }

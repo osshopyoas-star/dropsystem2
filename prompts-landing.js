@@ -965,6 +965,12 @@ ${secciones.map(s => `- id "${s.id}" · ${SECCIONES[s.tipo]?.titulo || s.tipo}: 
 
 REGLAS:
 - Hablan de lo que GANA el cliente (comodidad, estilo, tiempo, ahorro, tranquilidad, resultado), no del producto ni de su categoría.
+- Son FUERTES y CONCRETOS, del uso real, nada genérico. Según la sección:
+  · Portada y cierre: el beneficio principal dicho directo, como orden o promesa ("GRÁBATE / SIN AYUDA", "RECUPERA TU / MÁXIMA ENERGÍA").
+  · Dolor: la situación exacta que vive el cliente, como pregunta ("¿TE SALES DEL CUADRO / CADA VEZ QUE TE GRABAS?", "¿VAS A DEJAR PASAR / LA FINAL SIN…?").
+  · Función o cómo se usa: contraste corto ("TÚ TE MUEVES. / ÉL TE SIGUE.", "LISTO EN / 1 MINUTO").
+  · Usos o para quién: "UN [PRODUCTO], / MIL [USOS]" o la identidad del comprador ("PARA LOS QUE / NO PARAN").
+  · Comparación: "NO ES UN [COSA] / MÁS" o "¿POR QUÉ / COMPRAR AQUÍ?".
 - NUNCA uses el nombre del producto ("${limpio(String(p.nombre || "").replace(/\d+/g, "").trim(), 80)}") ni la descripción del proveedor como titular.
 - Los ${cuantosTitulares("oferta")} de la portada usan ángulos DISTINTOS (comodidad, estilo, precio u oferta, uso diario, sorpresa), no la misma frase con otras palabras.
 - NUNCA precios, montos de ahorro ni porcentajes en el titular (el precio va aparte, en su caja).
@@ -1120,6 +1126,36 @@ export function cierreSeccion(texto, p, seccion = {}) {
   return typeof t === "string" ? final : `${final}\n\n${t.bloque}`;
 }
 
+// Movimiento de cada imagen (como las landings que venden: diagonales, abanicos, versus, caminos…): cada sección el suyo, así no se repiten
+export const MOVIMIENTO = {
+  oferta: "el producto en DIAGONAL, grande y con perspectiva, saliéndose un poco del marco; los sellos flotan alrededor con profundidad y brillo",
+  moda_portada: "la persona y la prenda en diagonal con perspectiva, saliéndose un poco del marco; los sellos flotan alrededor",
+  vistas: "los recuadros de las vistas levemente inclinados, como fotos sobre una mesa, con sombra",
+  dolor: "las situaciones del problema en ABANICO: 2 o 3 escenas o pantallas rotadas y superpuestas como cartas en la mano, con un sello rojo de error o una X en cada una",
+  causa: "foto real con trazos tipo tiza encima, flechas y una lupa",
+  razones: "un aro de luz al centro con el producto y los íconos orbitando, unidos por líneas finas de luz",
+  especificaciones: "el producto en perspectiva 3/4 y líneas finas de luz que unen cada dato con su parte",
+  detalles: "PERSPECTIVA FORZADA: un detalle enorme en primer plano y el producto completo más pequeño al fondo, desenfocado suave",
+  funcion_estrella: "EXPOSICIÓN MÚLTIPLE o estela de movimiento: la misma persona aparece 2 o 3 veces mostrando la acción, y un arco de luz muestra el movimiento",
+  como_se_usa: "un CAMINO en zigzag con una línea de luz que une los pasos; cada paso con su foto recortada en círculo y un número gigante semitransparente detrás",
+  para_quien: "COLLAGE tipo polaroid o pantallas de redes: fotos inclinadas y superpuestas, cada una con un sticker",
+  antes_despues: "pantalla DIVIDIDA por una línea diagonal de luz: el lado del antes apagado y el del después brillante",
+  resenas: "las tarjetas de reseñas escalonadas en altura, levemente inclinadas, con sombra",
+  por_que_aqui: "VERSUS de videojuego: un rayo de luz diagonal divide la imagen y un 'VS' grande brilla al centro",
+  preguntas: "un CELULAR gigante inclinado en perspectiva con la conversación de chat en pantalla; el producto asoma por un costado saliéndose del marco",
+  paquetes: "las tarjetas de los paquetes en escalera, la del medio más alta y brillante",
+  como_funciona: "una línea de tiempo curva con 3 paradas, como un camino que recorre la imagen",
+  entrega: "profundidad: la caja en primer plano entrando a la casa y la persona feliz detrás",
+  oferta_cierre: "el producto grande en diagonal con rayos de luz detrás, como el cierre de una película",
+  tamano_variantes: "el producto junto a una regla de luz vertical con la medida brillando arriba",
+  historia_regalo: "tres franjas con los bordes inclinados, como fotogramas de una película",
+  que_incluye: "vista desde arriba (flat lay) con las piezas ordenadas en diagonal",
+  identificacion: "una lista tipo checklist en una tarjeta inclinada sobre la foto de la persona",
+  numeros_reales: "números gigantes con brillo que se salen de su tarjeta",
+  resumen_resenas: "la calificación gigante al centro con las tarjetas alrededor en abanico"
+};
+const MOVIMIENTO_BASE = "composición con movimiento: diagonales, profundidad y algún elemento que se sale de su marco; nada plano ni en cuadrícula simple";
+
 export function promptSeccion(p, seccion, avatar, otras = []) {
   const tipo = CATALOGO_SECCIONES[seccion.tipo];
   const normal = esNormal(p);
@@ -1170,7 +1206,8 @@ TITULAR YA ELEGIDO POR EL DUEÑO (úsalo EXACTO en TEXTOS, línea 1 en el color 
 El titular NUNCA es el nombre del producto: es un beneficio corto para el cliente.`}
 Qué debe tener: ${tipo?.def || seccion.proposito || ""}
 Propósito: ${seccion.proposito || ""}
-Composición asignada: ${receta ? "la de la RECETA" : seccion.composicion || "elige una que no se repita"}${bloqueReceta}${normal ? "" : repartoDe(p, seccion)}${diseno}${formato}${seccion.tipo === "resenas" ? bloqueResenas(p) : ""}${seccion.tipo === "moda_chats" ? bloqueChats(p) : ""}${seccion.tipo === "numeros_reales" ? bloqueNumeros(p) : ""}${seccion.tipo === "resumen_resenas" ? bloqueCalificacion(p) : ""}${seccion.tipo === "pagas_al_recibir" ? bloquePagasAlRecibir(p) : ""}${seccion.tipo === "causa" ? `
+Composición asignada: ${receta ? "la de la RECETA" : seccion.composicion || "elige una que no se repita"}${bloqueReceta}${["galeria", "foto_real"].includes(seccion.tipo) ? "" : `
+MOVIMIENTO DE ESTA IMAGEN (para que la landing no se vea plana ni repetida; respeta los bloques y dales esta forma): ${MOVIMIENTO[seccion.tipo] || MOVIMIENTO_BASE}.`}${normal ? "" : repartoDe(p, seccion)}${diseno}${formato}${seccion.tipo === "resenas" ? bloqueResenas(p) : ""}${seccion.tipo === "moda_chats" ? bloqueChats(p) : ""}${seccion.tipo === "numeros_reales" ? bloqueNumeros(p) : ""}${seccion.tipo === "resumen_resenas" ? bloqueCalificacion(p) : ""}${seccion.tipo === "pagas_al_recibir" ? bloquePagasAlRecibir(p) : ""}${seccion.tipo === "causa" ? `
 CÓMO HACER "LA VERDADERA CAUSA": foto real de la escena con un gráfico MUY simple encima (líneas tipo tiza, flecha, lupa o etiquetas tachadas). Titular tipo "No es X, es Y" o "El problema no es lo que crees". Máximo 3 textos cortos además del titular. Cierra con la frase puente al producto. Nada de anatomía detallada, nada médico.` : ""}${diseno && !receta ? `
 (El diseño de Mi plantilla define DÓNDE van los bloques; la imagen sigue siendo una escena de foto real con vida, no un catálogo plano.)` : ""}
 

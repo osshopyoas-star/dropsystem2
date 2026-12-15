@@ -1452,8 +1452,9 @@ function bloqueTitular(x, i) {
   if (SIN_TITULAR.has(x.tipo)) return "";
   const ops = x.titulares || [];
   const t = x.titular;
-  return `<div class="est-titulares">
-    <div class="est-card-row"><b>Titular</b>${t ? `<span class="est-tit-elegido">"${esc(t.l1)}" / <span>"${esc(t.l2 || "")}"</span></span>` : `<span class="est-hint">${ops.length ? "elige uno (si no, se usa el primero)" : "aún sin opciones"}</span>`}</div>
+  const usado = t || ops[0];
+  return `<details class="est-titulares">
+    <summary class="est-card-row"><b>Titular</b>${usado ? `<span class="est-tit-elegido">"${esc(usado.l1)}" / <span>"${esc(usado.l2 || "")}"</span></span>` : `<span class="est-hint">lo escribe la IA sola</span>`}<span class="est-hint">· cambiar</span></summary>
     ${ops.length ? `<div class="est-tit-opciones">${ops.map((o, k) => `<button class="est-tit ${mismoTitular(o, t) ? "on" : ""}" onclick="estElegirTitular(${i}, ${k})"><span>${esc(o.l1)}</span><span class="l2">${esc(o.l2 || "")}</span></button>`).join("")}</div>` : ""}
     <div class="est-tit-propio">
       <input id="tit1-${esc(x.id)}" placeholder="Línea 1 (ej: MANOS LIBRES)" maxlength="40" value="${esc(t?.l1 || "")}">
@@ -1461,7 +1462,7 @@ function bloqueTitular(x, i) {
       <button class="est-btn chico" onclick="estTitularPropio(${i})">Usar este</button>
       <button class="est-btn chico" id="titOtras-${esc(x.id)}" onclick="estOtrosTitulares('${esc(x.id)}')"><i data-lucide="sparkles"></i> ${ops.length ? "Dame otras opciones" : "Proponer titulares"}</button>
     </div>
-  </div>`;
+  </details>`;
 }
 // Al cambiar el titular, el prompt se pone al día solo (el servidor lo pega en TEXTOS exactos)
 async function recargarProyecto() {
