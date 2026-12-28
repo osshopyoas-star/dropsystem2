@@ -1506,7 +1506,7 @@ function datosEnVivo(desde, hasta, clave) {
     desde, hasta, clave, producto: clave ? nombreDe(clave) : "",
     r: reporteFinanciero(st.lineas, { desde, hasta, clave, grupos: grupos(), gastoMeta: gasto.meta, gastoTiktok: gasto.tiktok, costosOperativos: clave ? 0 : op.total, referenciaEntrega: st.rep.referencia, cancManual: cancManualEn(desde, hasta, clave) }), op,
     costos: clave ? [] : costosOp().filter(x => op.meses.some(m => m.mes === x.mes)).map(({ desc, mes, valor, moneda }) => ({ desc, mes, valor, moneda })),
-    rent: clave ? null : rentabilidadProductos(st.lineas, { desde, hasta, grupos: grupos(), pauta: Object.values(st.pauta) }),
+    rent: clave ? null : rentabilidadProductos(st.lineas, { desde, hasta, grupos: grupos(), pauta: Object.values(st.pauta), nombreDe }),
     pautaProd, otros, moneda: MONEDA_LOCAL(), trm: trmUso(), estadosDe: st.config?.ultimaImportacion || null
   };
 }
@@ -1883,7 +1883,7 @@ function seccionEscenarios(r, R) {
 
 // ---------- Rentabilidad por producto: margen, ticket, CPA y ROAS ----------
 function seccionRentabilidad(desde, hasta, guardada = null) {
-  const { filas, total } = guardada || rentabilidadProductos(st.lineas, { desde, hasta, grupos: grupos(), pauta: Object.values(st.pauta) });
+  const { filas, total } = guardada || rentabilidadProductos(st.lineas, { desde, hasta, grupos: grupos(), pauta: Object.values(st.pauta), nombreDe });
   if (!filas.length) return "";
   const orden = st.rep.rentOrden || "neta";
   const val = (x) => (x[orden] === null || x[orden] === undefined ? -Infinity : x[orden]);

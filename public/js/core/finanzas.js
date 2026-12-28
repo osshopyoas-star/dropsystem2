@@ -468,9 +468,17 @@ export function reporteFinanciero(lineas, { desde, hasta, clave = "", grupos = [
 // RENTABILIDAD POR PRODUCTO: venta, costos, pauta, utilidad, margen, ticket, CPA y ROAS
 // pauta: lista de { fecha, clave, meta, tiktok } (lo del Control Diario)
 // =============================================
-export function rentabilidadProductos(lineas, { desde, hasta, grupos = [], pauta = [] } = {}) {
+// nombreDe(clave): nombre de los productos que no tienen pedidos en el periodo (creados a mano, de Shopify o uniones)
+export function rentabilidadProductos(lineas, { desde, hasta, grupos = [], pauta = [], nombreDe = null } = {}) {
   const sel = lineas.filter(l => (!desde || l.fecha >= desde) && (!hasta || l.fecha <= hasta));
   const nombres = nombresProductos(sel, grupos);
+  let todos = null;
+  // Producto con pauta pero sin pedidos en el periodo: su nombre sale de los pedidos de otras fechas, de la pauta o de la lista de productos
+  const nombreSinPedidos = (x) => {
+    todos ||= nombresProductos(lineas, grupos);
+    const n = todos.get(x.clave)?.nombre || String(x.nombre || "").trim() || (nombreDe ? nombreDe(x.clave) : "");
+    return n && n !== "Producto" ? n : `Producto sin pedidos (${String(x.clave).slice(0, 24)})`;
+  };
   const m = new Map();
   const fila = (k, nombre) => {
     if (!m.has(k)) m.set(k, { clave: k, nombre, ordenes: new Set(), ent: new Set(), dev: new Set(), can: new Set(), rod: new Set(), venta: 0, producto: 0, flete: 0, otros: 0, devoluciones: 0, bruta: 0, pauta: 0 });
@@ -496,7 +504,7 @@ export function rentabilidadProductos(lineas, { desde, hasta, grupos = [], pauta
     if ((desde && x.fecha < desde) || (hasta && x.fecha > hasta) || !x.clave) continue;
     const g = (Number(x.meta) || 0) + (Number(x.tiktok) || 0);
     if (!g) continue;
-    const f = m.get(x.clave) || fila(x.clave, nombres.get(x.clave)?.nombre || "Producto");
+    const f = m.get(x.clave) || fila(x.clave, nombres.get(x.clave)?.nombre || nombreSinPedidos(x));
     f.pauta += g;
   }
   const calc = (f) => {
