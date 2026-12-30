@@ -124,7 +124,7 @@ function render() {
     </section>
     ${mejoresAnuncios()}
     ${bibliotecaGanadores()}
-    <p class="ts-nota">Los números salen de <b>Finanzas</b>: pedidos de tus Excel de Dropi (por el ID de Dropi del producto) y la pauta de Meta que confirmaste en el Control Diario, desde la fecha de inicio del testeo. <b>ESCALAR</b>: 3+ entregas y cada una te cuesta 70% o menos de tu CPA máximo. <b>APAGAR</b>: gastó 1 CPA máximo sin ventas, o 2 y va perdiendo. <b>AGUANTAR</b>: lo demás, con cuánto más gastar. Nada cambia solo: tú marcas el resultado.</p>
+    <p class="ts-nota">Los números salen de <b>Finanzas</b>: pedidos de tus Excel de Dropi (por el ID de Dropi del producto) y la pauta de Meta que confirmaste en el Control Diario, de todo el historial del producto (no solo desde la fecha de inicio). <b>ESCALAR</b>: 3+ entregas y cada una te cuesta 70% o menos de tu CPA máximo. <b>APAGAR</b>: gastó 1 CPA máximo sin ventas, o 2 y va perdiendo. <b>AGUANTAR</b>: lo demás, con cuánto más gastar. Nada cambia solo: tú marcas el resultado.</p>
   </div>`;
   iconos();
 }
@@ -342,8 +342,8 @@ export function numerosTesteo(p, finanzas = fin, costeo = null) {
   }
   const grupos = f.config?.grupos || [];
   const clave = claveDeProducto(p, f.lineas, grupos);
-  const desde = p.testeo?.inicio ? new Date(p.testeo.inicio).toISOString().slice(0, 10) : null;
-  const hasta = p.testeo?.fin ? new Date(p.testeo.fin).toISOString().slice(0, 10) : null;
+  // Los números cuentan TODO el historial del producto en Finanzas (no solo desde que lo agregaste a Mis testeos)
+  const desde = null, hasta = null;
   const args = { clave, pauta: f.pauta, grupos, devPct: f.config?.devPct ?? 25 };
   const m = clave ? metricasProducto(f.lineas, { ...args, desde, hasta }) : null;
   const fin3 = hasta || hoyISO();
@@ -423,7 +423,7 @@ function celdaNumeros(p, c) {
   const { m } = numerosTesteo(p, fin, c);
   const pais = p.pais || "CO";
   if (!m || (!m.pedidos && !m.gasto)) {
-    return `<div class="ts-precio"><small>${c?.resumen?.redondeado ? `Precio ${formatear(c.resumen.redondeado, pais)} · equilibrio ${formatear(c.resumen.bep, pais)}` : "Sin costeo"}</small><small>Sin pedidos ni pauta en Finanzas${p.testeo?.inicio ? ` desde el ${fechaInput(p.testeo.inicio).split("-").reverse().join("/")}` : ""}</small>${selectorFinanzas(p)}</div>`;
+    return `<div class="ts-precio"><small>${c?.resumen?.redondeado ? `Precio ${formatear(c.resumen.redondeado, pais)} · equilibrio ${formatear(c.resumen.bep, pais)}` : "Sin costeo"}</small><small>Sin pedidos ni pauta en Finanzas</small>${selectorFinanzas(p)}</div>`;
   }
   return `<div class="ts-num">
     <span><b>${m.pedidos}</b> ped · gasto <b>${formatear(m.gasto, pais)}</b></span>
