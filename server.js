@@ -95,7 +95,10 @@ function limpiarTesteo(body = {}, actual = {}) {
   else if (resultado && !t.inicio) t.inicio = new Date();                  // empieza hoy si no tiene fecha
   if (["winner", "perdedor", "inconcluso"].includes(resultado)) t.fin = t.fin || new Date();
   else t.fin = null;
-  return { resultado, testeo: t };
+  const out = { resultado, testeo: t };
+  // Conectar el testeo con su producto de Finanzas (ID de producto de Dropi)
+  if (body.dropiId !== undefined) out.dropiId = String(body.dropiId || "").replace(/[^\w-]/g, "").slice(0, 40);
+  return out;
 }
 
 

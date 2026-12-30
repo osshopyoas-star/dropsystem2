@@ -6277,3 +6277,6 @@ main .cal-page input:focus, main .cal-page select:focus, main .pl-page input:foc
 details.est-titulares > summary { cursor: pointer; list-style: none; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 details.est-titulares > summary::-webkit-details-marker { display: none; }
 details.est-titulares[open] > summary { margin-bottom: 8px; }
+
+.ts-conectar { display: grid; gap: 3px; margin-top: 6px; font-size: 11px; color: #64748b; }
+.ts-conectar select { max-width: 240px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 12px; }

@@ -395,12 +395,38 @@ function fila(p) {
   </div>`;
 }
 
+// Conectar el producto del testeo con su producto de Finanzas (los pedidos de Dropi), si no se encontró solo
+function productosFinanzas(pais) {
+  const f = fin[pais];
+  if (!f?.lineas?.length) return [];
+  const m = new Map();
+  for (const l of f.lineas) {
+    const id = String(l.productoId || "");
+    if (!id) continue;
+    const a = m.get(id) || { id, nombre: l.producto || id, pedidos: 0, ultima: "" };
+    a.pedidos++; if (l.fecha > a.ultima) a.ultima = l.fecha;
+    m.set(id, a);
+  }
+  return [...m.values()].sort((a, b) => (a.ultima < b.ultima ? 1 : -1));
+}
+function selectorFinanzas(p) {
+  const lista = productosFinanzas(p.pais || "CO");
+  if (!lista.length) return "";
+  const actual = String(p.dropiId || "");
+  const conectado = lista.find(x => x.id === actual);
+  return `<label class="ts-conectar"><span>${conectado ? "Conectado a" : "Conectar con Finanzas"}</span>
+    <select onchange="tsGuardar('${esc(p._id)}', { dropiId: this.value })">
+      <option value="">${conectado ? "— Quitar conexión —" : "Elige el producto de Dropi…"}</option>
+      ${lista.slice(0, 300).map(x => `<option value="${esc(x.id)}" ${x.id === actual ? "selected" : ""}>${esc(String(x.nombre).slice(0, 60))} · ${x.pedidos} ped. · ${esc(x.ultima)}</option>`).join("")}
+    </select></label>`;
+}
+
 function celdaNumeros(p, c) {
   if (p.resultado === "listo") return `<div class="ts-precio"><small>Aún sin pauta</small><button class="ts-btn chico" onclick="tsGuardar('${esc(p._id)}', { resultado: 'testeando' })">Empezar testeo hoy</button></div>`;
   const { m } = numerosTesteo(p, fin, c);
   const pais = p.pais || "CO";
   if (!m || (!m.pedidos && !m.gasto)) {
-    return `<div class="ts-precio"><small>${c?.resumen?.redondeado ? `Precio ${formatear(c.resumen.redondeado, pais)} · equilibrio ${formatear(c.resumen.bep, pais)}` : "Sin costeo"}</small><small>Sin pedidos ni pauta en Finanzas</small></div>`;
+    return `<div class="ts-precio"><small>${c?.resumen?.redondeado ? `Precio ${formatear(c.resumen.redondeado, pais)} · equilibrio ${formatear(c.resumen.bep, pais)}` : "Sin costeo"}</small><small>Sin pedidos ni pauta en Finanzas${p.testeo?.inicio ? ` desde el ${fechaInput(p.testeo.inicio).split("-").reverse().join("/")}` : ""}</small>${selectorFinanzas(p)}</div>`;
   }
   return `<div class="ts-num">
     <span><b>${m.pedidos}</b> ped · gasto <b>${formatear(m.gasto, pais)}</b></span>
