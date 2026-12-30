@@ -121,7 +121,11 @@ function render() {
       <div class="ts-fila ts-enc">
         <div>Producto</div><div>País</div><div>Avatar</div><div>Resultado</div><div>Inicio</div><div>Números del testeo</div><div></div>
       </div>
-      ${filas.length ? filas.map(fila).join("") : `<div class="ts-vacio">${todos.length
+      ${filas.length ? ["CO", "EC"].map(pa => {
+        const grupo = filas.filter(p => (p.pais || "CO") === pa);
+        if (!grupo.length) return "";
+        return `<div class="ts-grupo-pais">${pa === "CO" ? "🇨🇴 Colombia" : "🇪🇨 Ecuador"} <small>${grupo.length} testeo${grupo.length === 1 ? "" : "s"}</small></div>${grupo.map(fila).join("")}`;
+      }).join("") + filas.filter(p => !["CO", "EC"].includes(p.pais || "CO")).map(fila).join("") : `<div class="ts-vacio">${todos.length
         ? "No hay testeos con ese filtro."
         : "Todavía no tienes testeos. Agrega un producto arriba, o pásalo a \"Lanzado\" en tu Base de Productos."}</div>`}
     </section>
