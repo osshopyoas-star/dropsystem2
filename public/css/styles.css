@@ -6281,5 +6281,8 @@ details.est-titulares[open] > summary { margin-bottom: 8px; }
 .ts-conectar { display: grid; gap: 3px; margin-top: 6px; font-size: 11px; color: #64748b; }
 .ts-conectar select { max-width: 240px; padding: 4px 6px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-size: 12px; }
 
-.ts-grupo-pais { padding: 12px 14px 6px; font-weight: 700; font-size: 15px; color: #1e293b; border-top: 2px solid #e2e8f0; }
-.ts-grupo-pais small { font-weight: 500; color: #64748b; margin-left: 6px; font-size: 12px; }
+.ts-paises { display: inline-flex; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; }
+.ts-paises button { border: 0; background: #fff; padding: 7px 14px; font: inherit; font-size: 13px; font-weight: 600; color: #334155; cursor: pointer; }
+.ts-paises button + button { border-left: 1px solid #cbd5e1; }
+.ts-paises button.on { background: #2563eb; color: #fff; }
+.ts-paises small { opacity: .75; margin-left: 4px; }

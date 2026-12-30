@@ -28,7 +28,8 @@ let costeos = new Map();
 let proyectos = new Map();
 let fin = {};   // { CO: { lineas, pauta, config, metaPend }, EC: {...} } de Finanzas
 const meta = { cargando: false, hecho: false, error: "" };
-const filtro = { resultado: "todos", pais: "", buscar: "" };
+const paisGuardado = (() => { try { return localStorage.getItem("ts_pais") === "EC" ? "EC" : "CO"; } catch { return "CO"; } })();
+const filtro = { resultado: "todos", pais: paisGuardado, buscar: "" };
 const kits = new Map();      // proyectoId → kit para montar la campaña (links de Shopify, copys, creativos) | "cargando" | { error }
 let copias = [];             // textos de los botones "Copiar"
 
@@ -100,11 +101,7 @@ function render() {
 
     <div class="ts-barra">
       <input id="tsBuscar" placeholder="Buscar por nombre o ID de Dropi" value="${esc(filtro.buscar)}" oninput="tsBuscar(this.value)">
-      <select onchange="tsPais(this.value)">
-        <option value="">Todos los países</option>
-        <option value="CO" ${filtro.pais === "CO" ? "selected" : ""}>🇨🇴 Colombia</option>
-        <option value="EC" ${filtro.pais === "EC" ? "selected" : ""}>🇪🇨 Ecuador</option>
-      </select>
+      <div class="ts-paises">${[["CO", "🇨🇴 Colombia"], ["EC", "🇪🇨 Ecuador"]].map(([k, t]) => `<button class="${filtro.pais === k ? "on" : ""}" onclick="tsPais('${k}')">${t} <small>${productos.filter(p => p.resultado && (p.pais || "CO") === k).length}</small></button>`).join("")}</div>
       ${filtro.resultado !== "todos" ? `<button class="ts-limpiar" onclick="tsFiltrar('todos')">Ver todos (${todos.length})</button>` : ""}
       <span class="ts-espacio"></span>
       <select id="tsAgregar" title="Producto de tu Base que vas a testear">
@@ -121,11 +118,7 @@ function render() {
       <div class="ts-fila ts-enc">
         <div>Producto</div><div>País</div><div>Avatar</div><div>Resultado</div><div>Inicio</div><div>Números del testeo</div><div></div>
       </div>
-      ${filas.length ? ["CO", "EC"].map(pa => {
-        const grupo = filas.filter(p => (p.pais || "CO") === pa);
-        if (!grupo.length) return "";
-        return `<div class="ts-grupo-pais">${pa === "CO" ? "🇨🇴 Colombia" : "🇪🇨 Ecuador"} <small>${grupo.length} testeo${grupo.length === 1 ? "" : "s"}</small></div>${grupo.map(fila).join("")}`;
-      }).join("") + filas.filter(p => !["CO", "EC"].includes(p.pais || "CO")).map(fila).join("") : `<div class="ts-vacio">${todos.length
+      ${filas.length ? filas.map(fila).join("") : `<div class="ts-vacio">${todos.length
         ? "No hay testeos con ese filtro."
         : "Todavía no tienes testeos. Agrega un producto arriba, o pásalo a \"Lanzado\" en tu Base de Productos."}</div>`}
     </section>
@@ -797,7 +790,7 @@ window.tsQuitar = async (id) => {
 };
 
 window.tsFiltrar = (r) => { filtro.resultado = filtro.resultado === r ? "todos" : r; render(); };
-window.tsPais = (v) => { filtro.pais = v; render(); };
+window.tsPais = (v) => { filtro.pais = v === "EC" ? "EC" : "CO"; try { localStorage.setItem("ts_pais", filtro.pais); } catch {} render(); };
 window.tsBuscar = (v) => {
   filtro.buscar = v;
   const pos = $("tsBuscar")?.selectionStart;
